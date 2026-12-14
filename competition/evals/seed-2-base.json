@@ -1,0 +1,242 @@
+{
+ "model": "thinkingmachines/Inkling-2-Mini",
+ "adapter": null,
+ "seed": 2,
+ "gen_seed": 2,
+ "split": "held_out",
+ "visual": "none",
+ "n": 300,
+ "seconds": 310,
+ "engine": "vllm",
+ "max_new_tokens": 15000,
+ "cap_hit_share": 0.0,
+ "request_errors": 0,
+ "all": {
+  "n": 300,
+  "valid_rate": 0.85,
+  "composite": 0.7793,
+  "composite_ci95": [
+   0.7406,
+   0.8168
+  ],
+  "scores": {
+   "colour": 0.9025,
+   "proportion": 0.9176,
+   "symmetry": 0.8686,
+   "detail": 0.9471,
+   "fill": 1.0
+  },
+  "output_tokens_mean": 3866.2,
+  "commands_mean": 16.4,
+  "failures": {
+   "bad_number": 30,
+   "floating_part": 6,
+   "out_of_grid": 5,
+   "unknown_block": 3,
+   "bad_type": 1
+  }
+ },
+ "by_category": {
+  "animals": {
+   "n": 38,
+   "valid_rate": 0.8158,
+   "composite": 0.7764,
+   "composite_ci95": [
+    0.65,
+    0.8892
+   ],
+   "scores": {
+    "proportion": 0.9032,
+    "symmetry": 0.9203,
+    "detail": 1.0,
+    "fill": 1.0
+   },
+   "output_tokens_mean": 4451.0,
+   "commands_mean": 18.8,
+   "failures": {
+    "bad_number": 6,
+    "floating_part": 1
+   }
+  },
+  "buildings": {
+   "n": 37,
+   "valid_rate": 0.8378,
+   "composite": 0.7551,
+   "composite_ci95": [
+    0.635,
+    0.857
+   ],
+   "scores": {
+    "colour": 0.9042,
+    "proportion": 0.8387,
+    "symmetry": 0.9776,
+    "detail": 0.9798,
+    "fill": 1.0
+   },
+   "output_tokens_mean": 3912.2,
+   "commands_mean": 16.9,
+   "failures": {
+    "bad_number": 5,
+    "unknown_block": 1
+   }
+  },
+  "fantasy": {
+   "n": 37,
+   "valid_rate": 0.8108,
+   "composite": 0.7532,
+   "composite_ci95": [
+    0.6266,
+    0.8659
+   ],
+   "scores": {
+    "colour": 0.9249,
+    "proportion": 0.9833,
+    "symmetry": 0.8661,
+    "detail": 1.0,
+    "fill": 1.0
+   },
+   "output_tokens_mean": 3958.6,
+   "commands_mean": 17.5,
+   "failures": {
+    "bad_number": 4,
+    "out_of_grid": 2,
+    "floating_part": 1
+   }
+  },
+  "food": {
+   "n": 37,
+   "valid_rate": 0.8378,
+   "composite": 0.7209,
+   "composite_ci95": [
+    0.6082,
+    0.8202
+   ],
+   "scores": {
+    "proportion": 0.9032,
+    "symmetry": 0.8335,
+    "detail": 0.7419,
+    "fill": 1.0
+   },
+   "output_tokens_mean": 2677.4,
+   "commands_mean": 6.9,
+   "failures": {
+    "bad_number": 5,
+    "out_of_grid": 1
+   }
+  },
+  "furniture": {
+   "n": 38,
+   "valid_rate": 0.9474,
+   "composite": 0.8945,
+   "composite_ci95": [
+    0.8096,
+    0.9545
+   ],
+   "scores": {
+    "colour": 0.85,
+    "proportion": 0.9028,
+    "symmetry": 0.9349,
+    "detail": 0.9826,
+    "fill": 1.0
+   },
+   "output_tokens_mean": 3575.0,
+   "commands_mean": 16.3,
+   "failures": {
+    "bad_number": 2
+   }
+  },
+  "nature": {
+   "n": 38,
+   "valid_rate": 0.8947,
+   "composite": 0.7939,
+   "composite_ci95": [
+    0.6952,
+    0.8834
+   ],
+   "scores": {
+    "proportion": 0.9265,
+    "symmetry": 0.6237,
+    "detail": 0.9963,
+    "fill": 1.0
+   },
+   "output_tokens_mean": 3808.1,
+   "commands_mean": 20.6,
+   "failures": {
+    "out_of_grid": 2,
+    "floating_part": 2
+   }
+  },
+  "objects": {
+   "n": 37,
+   "valid_rate": 0.9459,
+   "composite": 0.8458,
+   "composite_ci95": [
+    0.7656,
+    0.9072
+   ],
+   "scores": {
+    "colour": 0.9756,
+    "proportion": 0.9,
+    "symmetry": 0.8001,
+    "detail": 0.8821,
+    "fill": 1.0
+   },
+   "output_tokens_mean": 3020.0,
+   "commands_mean": 9.3,
+   "failures": {
+    "bad_number": 2
+   }
+  },
+  "vehicles": {
+   "n": 38,
+   "valid_rate": 0.7105,
+   "composite": 0.6932,
+   "composite_ci95": [
+    0.5411,
+    0.8217
+   ],
+   "scores": {
+    "colour": 0.7817,
+    "proportion": 1.0,
+    "symmetry": 0.9644,
+    "detail": 1.0,
+    "fill": 1.0
+   },
+   "output_tokens_mean": 5477.6,
+   "commands_mean": 26.5,
+   "failures": {
+    "bad_number": 6,
+    "floating_part": 2,
+    "unknown_block": 2,
+    "bad_type": 1
+   }
+  }
+ },
+ "by_split": {
+  "held_out": {
+   "n": 300,
+   "valid_rate": 0.85,
+   "composite": 0.7793,
+   "composite_ci95": [
+    0.7406,
+    0.8168
+   ],
+   "scores": {
+    "colour": 0.9025,
+    "proportion": 0.9176,
+    "symmetry": 0.8686,
+    "detail": 0.9471,
+    "fill": 1.0
+   },
+   "output_tokens_mean": 3866.2,
+   "commands_mean": 16.4,
+   "failures": {
+    "bad_number": 30,
+    "floating_part": 6,
+    "out_of_grid": 5,
+    "unknown_block": 3,
+    "bad_type": 1
+   }
+  }
+ }
+}

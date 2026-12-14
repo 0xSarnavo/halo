@@ -1,0 +1,24 @@
+{
+  "version": "item.v1",
+  "grid": 32,
+  "name": "tall house",
+  "commands": [
+    {"part": "base", "box": [5, 0, 7, 26, 1, 24], "block": "stone"},
+    {"part": "walls", "box": [6, 2, 8, 25, 15, 23], "block": "cream"},
+    {"part": "corner post", "box": [6, 2, 8, 6, 15, 8], "block": "dark_wood"},
+    {"part": "corner post", "box": [6, 2, 23, 6, 15, 23], "block": "dark_wood"},
+    {"part": "corner post", "box": [25, 2, 8, 25, 15, 8], "block": "dark_wood"},
+    {"part": "corner post", "box": [25, 2, 23, 25, 15, 23], "block": "dark_wood"},
+    {"part": "floor beam", "box": [6, 9, 8, 25, 9, 23], "block": "dark_wood"},
+    {"part": "roof front", "wedge": {"box": [5, 16, 7, 26, 24, 15], "low": "-z"}, "block": "dark_red"},
+    {"part": "roof back", "wedge": {"box": [5, 16, 16, 26, 24, 24], "low": "+z"}, "block": "dark_red"},
+    {"part": "chimney", "box": [20, 20, 17, 22, 28, 19], "block": "stone"},
+    {"part": "door", "box": [14, 2, 23, 17, 7, 23], "block": "dark_wood"},
+    {"part": "step", "box": [14, 0, 25, 17, 0, 25], "block": "stone"},
+    {"part": "window", "box": [9, 4, 23, 11, 6, 23], "block": "glass"},
+    {"part": "window", "box": [20, 4, 23, 22, 6, 23], "block": "glass"},
+    {"part": "window", "box": [9, 11, 23, 11, 13, 23], "block": "glass"},
+    {"part": "window", "box": [20, 11, 23, 22, 13, 23], "block": "glass"},
+    {"part": "side window", "box": [25, 11, 14, 25, 13, 17], "block": "glass"}
+  ]
+}

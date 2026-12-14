@@ -1,0 +1,19 @@
+{
+  "version": "item.v1",
+  "grid": 24,
+  "name": "electric guitar",
+  "commands": [
+    {"part": "lower body", "sphere": {"center": [12, 5, 12], "radius": [6, 5, 2]}, "block": "red"},
+    {"part": "upper body", "sphere": {"center": [12, 12, 12], "radius": [4, 3.5, 2]}, "block": "red"},
+    {"part": "pickguard", "box": [10, 3, 14, 14, 11, 14], "block": "white"},
+    {"part": "pickup low", "box": [11, 5, 15, 13, 5, 15], "block": "black"},
+    {"part": "pickup high", "box": [11, 8, 15, 13, 8, 15], "block": "black"},
+    {"part": "bridge", "box": [11, 2, 15, 13, 2, 15], "block": "silver"},
+    {"part": "knob", "box": [15, 3, 14, 15, 3, 15], "block": "gold"},
+    {"part": "neck", "box": [11, 15, 11, 13, 20, 12], "block": "tan"},
+    {"part": "fretboard", "box": [11, 15, 13, 13, 20, 13], "block": "dark_wood"},
+    {"part": "headstock", "box": [10, 21, 11, 14, 23, 13], "block": "dark_wood"},
+    {"part": "peg left", "box": [9, 21, 12, 9, 22, 12], "block": "silver"},
+    {"part": "peg right", "box": [15, 21, 12, 15, 22, 12], "block": "silver"}
+  ]
+}

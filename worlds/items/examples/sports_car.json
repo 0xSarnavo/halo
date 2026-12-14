@@ -1,0 +1,30 @@
+{
+  "version": "item.v1",
+  "grid": 32,
+  "name": "sports car",
+  "commands": [
+    {"part": "body", "box": [3, 3, 10, 28, 6, 21], "block": "red"},
+    {"part": "hood", "wedge": {"box": [22, 7, 10, 28, 8, 21], "low": "+x"}, "block": "red"},
+    {"part": "cabin", "box": [11, 7, 11, 20, 10, 20], "block": "red"},
+    {"part": "windscreen", "wedge": {"box": [21, 7, 11, 23, 10, 20], "low": "+x"}, "block": "glass"},
+    {"part": "rear window", "wedge": {"box": [8, 7, 11, 10, 10, 20], "low": "-x"}, "block": "glass"},
+    {"part": "side windows", "box": [12, 8, 11, 19, 9, 20], "block": "glass"},
+    {"part": "cabin inside", "box": [12, 8, 12, 19, 9, 19], "block": "red"},
+    {"part": "spoiler posts", "box": [3, 7, 12, 3, 7, 19], "block": "black"},
+    {"part": "spoiler", "box": [2, 8, 10, 4, 8, 21], "block": "black"},
+    {"part": "front bumper", "box": [29, 3, 11, 29, 4, 20], "block": "dark_gray"},
+    {"part": "grille", "box": [28, 3, 14, 28, 4, 17], "block": "black"},
+    {"part": "headlight left", "box": [28, 5, 11, 28, 5, 13], "block": "glow"},
+    {"part": "headlight right", "box": [28, 5, 18, 28, 5, 20], "block": "glow"},
+    {"part": "tail lights", "box": [3, 5, 11, 3, 5, 20], "block": "dark_red"},
+    {"part": "tail centre", "box": [3, 5, 14, 3, 5, 17], "block": "red"},
+    {"part": "wheel", "cylinder": {"axis": "z", "center": [8, 3], "radius": 3, "from": 9, "to": 11}, "block": "black"},
+    {"part": "wheel", "cylinder": {"axis": "z", "center": [8, 3], "radius": 3, "from": 20, "to": 22}, "block": "black"},
+    {"part": "wheel", "cylinder": {"axis": "z", "center": [23, 3], "radius": 3, "from": 9, "to": 11}, "block": "black"},
+    {"part": "wheel", "cylinder": {"axis": "z", "center": [23, 3], "radius": 3, "from": 20, "to": 22}, "block": "black"},
+    {"part": "hub", "cylinder": {"axis": "z", "center": [8, 3], "radius": 1, "from": 9, "to": 9}, "block": "silver"},
+    {"part": "hub", "cylinder": {"axis": "z", "center": [8, 3], "radius": 1, "from": 22, "to": 22}, "block": "silver"},
+    {"part": "hub", "cylinder": {"axis": "z", "center": [23, 3], "radius": 1, "from": 9, "to": 9}, "block": "silver"},
+    {"part": "hub", "cylinder": {"axis": "z", "center": [23, 3], "radius": 1, "from": 22, "to": 22}, "block": "silver"}
+  ]
+}

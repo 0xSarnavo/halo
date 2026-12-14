@@ -1,0 +1,451 @@
+{
+ "version": "design.v1",
+ "made": "2026-12-05, Fable 5.2 research (62 sources, runs/design-research/sources.jsonl in the lead's notes); rule text is our own wording, each rule lists its sources",
+ "preamble": "You are designing a small 3D diorama that a person first sees from one corner, looking across the scene. Write a plan a real place could have, not a pile of objects.\n\nWork in this order. Pick one focus and put it near the middle, at the top of its size band, on a stage only 8 to 14 times its width. Place everything else by its relation to the focus or to something already placed, at real distances, and turn each thing to face what it is used with. Keep the corner nearest the viewer low and the tall things behind the focus, so nothing hides it. Leave a third of the ground empty. Group small things in uneven clusters of three or five. Scatter trees in clumps around anchors at the back, never evenly. Follow the measured rules for the world type: clearances in rooms, even spacing on streets, bands on a beach, sparse plants in a desert.\n\nInclude every named thing in the count asked. Add only a few props that explain the scene. When in doubt, remove something. Write the seven thinking lines first, then the JSON.",
+ "thinking": {
+  "steps": [
+   "Scene",
+   "Focus",
+   "Zones",
+   "Layout",
+   "Fill",
+   "Scale",
+   "Check"
+  ],
+  "max_lines": 8,
+  "line_contents": {
+   "Scene": "world type and mood in 2-4 words; terrain preset, size (and height or water); sky preset and fog.",
+   "Focus": "the one focus: id, `at` [x,z], rot and what it faces, scale, and why it reads (its share of the stage, open space in front).",
+   "Zones": "back, middle, front (rooms: far walls, seating group, clear floor): what goes in each, and which third stays empty.",
+   "Layout": "every other named thing as `id rel target, dist` (plus rot when it must face something), with its count.",
+   "Fill": "scatter entries from big to small as `item anchor-or-area radius x count`, then at most 3-5 story props or one cluster with its scales.",
+   "Scale": "any scale that is not 1 and why; tree-to-building height; tree count against zone area (1 per 36 m2 at most).",
+   "Check": "named things and counts present; nothing tall in front of the focus; fronts face partners; water items on water; colour accent."
+  },
+  "worked_example": {
+   "prompt": "A misty mountain lake at dawn, with a cabin, a canoe and lots of pines.",
+   "thinking": [
+    "Scene: mountain lake, misty dawn. mountain_valley 80 m, height 28; sky dawn, fog 0.4.",
+    "Focus: cabin at [-16,-16], rot 45, scale 1.4 (8 m, a tenth of the stage), far shore, facing the lake and the viewer.",
+    "Zones: back = pines and peaks; middle = lake at [0,0], scale 0.75 (26 m, the empty third); front = low rocks.",
+    "Layout: dock in_front_of cabin, dist 2; canoe next_to dock; campfire right_of cabin, dist 4; log facing campfire, dist 1.2.",
+    "Fill: pine around boulder (behind cabin) r24 x45, around stump (left) r9 x7; rock shore x7; reeds shore x15; grass_tuft flat x40; 3 rocks near shore, scales 1.4, 1, 0.7.",
+    "Scale: pines 12 m, twice the cabin; 52 pines on 2,000 m2, 6 m apart.",
+    "Check: cabin, canoe, 52 pines; no tree in front of cabin or lake; dock, canoe on water; one accent, red canoe."
+   ],
+   "plan_file": "worlds/format/examples/mountain_lake_dawn.json"
+  }
+ },
+ "rules": [
+  {
+   "id": "U1",
+   "group": "universal",
+   "rule": "Pick one focus (the thing the prompt puts in the middle, else the largest named thing), give it `at` within 0.3 x terrain size of the centre, use that item once, and place every other thing with `place` relative to it or to something already placed.",
+   "why": "A small scene reads from one landmark; designers and LLM layout systems both set an anchor first.",
+   "applies_to": "all",
+   "fields": "objects[].at (focus only, plus ground plates and wall items), objects[].place.target chains",
+   "check": "dist(F,(0,0)) <= 0.30*S; count(use == F.use) == 1 unless the prompt asks for more; F uses `at`; at least 50% of the other objects use `place`.",
+   "evidence": "practice",
+   "sources": [
+    "https://book.leveldesignbook.com/process/blockout/massing/composition",
+    "https://level-design.org/?page_id=2261",
+    "https://openaccess.thecvf.com/content/CVPR2024/supplemental/Yang_Holodeck_Language_Guided_CVPR_2024_supplemental.pdf",
+    "https://arxiv.org/html/2501.04648v2",
+    "https://lowpoly3d.com/en/styles/isometric-low-poly-assets"
+   ]
+  },
+  {
+   "id": "U2",
+   "group": "universal",
+   "rule": "Size the stage to the focus: outdoors terrain size = 8-14 x the focus width, clamped to 30-200 (cabin 5.7 m -> 50-80 m), and raise the focus scale to 1.2-1.4 before growing the stage; rooms: living 4.5-6 m, bedroom 3.5-4.5, study or nook 3-4, kitchen 3-4.5, studio 5-7, furniture covering 15-45% of the floor.",
+   "why": "A base that is too big becomes an empty field and the focus shrinks to a dot (seen in our 120 m test render).",
+   "applies_to": "all",
+   "fields": "terrain.size, objects[focus].scale",
+   "check": "outdoor: 0.07 <= F.width/S <= 0.20 (with a lake use max(F.width, 0.3*lake diameter)); bounding box of hand-placed objects spans 0.3-0.75*S; room: sum of floor-item footprints / S^2 in [0.15, 0.45].",
+   "evidence": "judgement (principle from diorama practice; thresholds from 5 test renders)",
+   "sources": [
+    "https://modelnexus.it/en/articles/dioramas-telling-a-story-in-a-few-centimeters",
+    "https://doublegdiecast.com/blogs/news/diorama-composition-basics",
+    "https://interiorindex.org/guides/furniture-clearance-guide"
+   ]
+  },
+  {
+   "id": "U3",
+   "group": "universal",
+   "rule": "Stack depth along the view diagonal (default camera at the +x,+z corner): low props under 1.5 m in front (x+z > 0.2 x size), the focus in the middle, the tallest things behind it (x+z < 0); in front of the focus anything of height h stands at least 2.5 x h away or off to the side.",
+   "why": "Foreground, mid ground, background gives depth, and the camera slope (0.39) means a tall thing closer than 2.5 x its height hides the focus.",
+   "applies_to": "all",
+   "fields": "objects[].at, scatter[].around + radius (anchor tall scatter on back objects), objects[].place.rel=behind",
+   "check": "v=(x+z)/sqrt2, u=(x-z)/sqrt2. For each object or scatter copy O with v_O > v_F and |u_O-u_F| < (w_O+w_F)/2: h_O - k*(v_O-v_F) <= 0.5*h_F, k=0.39 outdoors, 0.55 rooms. Also: at least one item under 1.5 m with v > 0.15*S, and mean height where v > 0.2*S < mean height where v < -0.2*S.",
+   "evidence": "derived from viewer.js camera; bands are practice",
+   "sources": [
+    "https://www.youtube.com/watch?v=RG83v_oQ4DY",
+    "https://www.youtube.com/watch?v=obc_eKYP8Ag",
+    "https://www.viewbug.com/blog/landscape-photography-composition-tips-17-expert-techniques-2026-guide",
+    "https://doublegdiecast.com/blogs/news/diorama-composition-basics",
+    "https://book.leveldesignbook.com/process/blockout/massing/composition",
+    "file:halo-private/worlds/compiler/viewer.js"
+   ]
+  },
+  {
+   "id": "U4",
+   "group": "universal",
+   "rule": "Keep density unequal: about 70% of hand-placed objects inside the busiest 30% of the ground (the focus cluster) and at least 30% of the ground with nothing taller than 1 m (open water, clearing, bare sand, clear floor); never spread tall items with `everywhere`.",
+   "why": "The eye needs calm areas next to busy ones; even filling reads as noise.",
+   "applies_to": "all",
+   "fields": "scatter[].area, scatter[].around + radius, objects[].place.dist",
+   "check": "10x10 grid: (a) cells with no hand-placed object and no scatter copy over 1 m >= 30%; (b) the 30 densest cells hold >= 70% of hand-placed objects; (c) no scatter entry with item height > 2 m uses area 'everywhere' unless the prompt says dense. Easy to pass with few objects; it bites on over-scattered plans.",
+   "evidence": "practice (two sources state the 70/30 split in opposite directions; the shared point is an unequal split)",
+   "sources": [
+    "https://80.lv/articles/environment-design-modularity-color-composition",
+    "https://www.artstation.com/alexnzz/blog/B4Nj/environment-breakdown",
+    "https://www.youtube.com/watch?v=6IojuePYIHo",
+    "https://doublegdiecast.com/blogs/news/diorama-composition-basics"
+   ]
+  },
+  {
+   "id": "U5",
+   "group": "universal",
+   "rule": "Group small things into islands of 3 or 5 around one anchor, one large and the rest smaller (scales about 1.4, 1.0, 0.7), gaps under one item width, each with a different rot; outside streets never set 3 or more same items in an evenly spaced line.",
+   "why": "Clusters with one dominant piece look placed by nature or use; equal rows look manufactured.",
+   "applies_to": "room, forest, mountain_lake, desert, beach",
+   "fields": "objects[].place.rel=next_to|near with dist <= item width, objects[].scale, objects[].rot, scatter[].around + radius 2-4",
+   "check": "For each group of >= 3 hand-placed objects with the same `use`: fail if collinear (max residual to best-fit line < 0.3 m) and evenly spaced (spacing CV < 0.15); pass needs std(scale) >= 0.1 or std(rot) >= 15 deg, and nearest-neighbour gap <= 1.5 x item width. Odd count: teacher-only (prompt counts win).",
+   "evidence": "practice (odd numbers are tradition, not measured)",
+   "sources": [
+    "https://book.leveldesignbook.com/process/env-art",
+    "https://www.granddesignlandscape.com/how-to-place-boulders-in-landscape",
+    "https://najga.org/japanese-garden-garden-rocks",
+    "https://www.seattlejapanesegarden.org/blog/2019/9/19/stones-in-the-seattle-japanese-garden",
+    "https://styly.cc/tips/3dcg_spaticaldesign_styly",
+    "https://www.artstation.com/alexnzz/blog/B4Nj/environment-breakdown",
+    "https://www.youtube.com/watch?v=6IojuePYIHo"
+   ]
+  },
+  {
+   "id": "U6",
+   "group": "universal",
+   "rule": "Tie each thing to what it is used with at real gaps (`dist` is edge to edge): coffee table 0.35-0.45 m in front of a sofa; chair 0-0.1 m from its desk or table; lamp or side table `next_to` a seat; mug, laptop, books, TV, table lamp `on` a surface; seats 1-1.5 m from a campfire and tents 4.5 m or more from it; boat `next_to` a dock; bench 0.6-1.2 m back from the road edge; towel or lounger `next_to` its umbrella.",
+   "why": "Real clearances are what make a scene look used; they are published standards.",
+   "applies_to": "all",
+   "fields": "objects[].place.rel, objects[].place.dist",
+   "check": "Pair table: for each pair present, gap(a,b) = centre distance - reach(a) - reach(b) inside its range (sofa/coffee_table 0.3-0.5; chair/desk 0-0.15; seat/campfire 0.8-2; tent/campfire >= 3.5; boat/dock <= 1; bench/road edge 0.6-2). Every `surface` item uses rel 'on'.",
+   "evidence": "standard (interior and bus-stop numbers); campfire seat distance is judgement",
+   "sources": [
+    "https://interiorindex.org/guides/furniture-clearance-guide",
+    "https://roomsketch3d.com/help/dimensions/clearance-around-furniture",
+    "https://campkitchen.us/blogs/news/where-to-set-up-camp-kitchen-placement",
+    "https://www.alexandriava.gov/sites/default/files/2024-03/guidelines_for_the_design_and_placement_of_bus_stops.pdf",
+    "https://openaccess.thecvf.com/content/CVPR2024/supplemental/Yang_Holodeck_Language_Guided_CVPR_2024_supplemental.pdf"
+   ]
+  },
+  {
+   "id": "U7",
+   "group": "universal",
+   "rule": "Turn every thing with a front toward its partner: seats to the table, fire, TV or view; buildings to the road, square or water; wall furniture into the room. Use rel `facing`, or set rot: placed in_front_of T -> T.rot+180, left_of T -> T.rot-90, right_of T -> T.rot+90; a thing placed `near` or `next_to` water turns to it by itself when rot is left out.",
+   "why": "A chair with its back to the table or a shop facing away from the street is the fastest way to look wrong.",
+   "applies_to": "all",
+   "fields": "objects[].rot, objects[].place.rel=facing|in_front_of|left_of|right_of",
+   "check": "front(o) = (sin rot, cos rot). For each fronted object with a partner p (pair table, else the focus): angle(front(o), p - o) <= 45 deg. Fronted object within 0.3 m of a wall: front . inward normal >= 0.7. No fronted object faces a wall or terrain edge closer than 1 m.",
+   "evidence": "practice plus solver code",
+   "sources": [
+    "https://interiorindex.org/guides/furniture-clearance-guide",
+    "https://keckfurniture.com/blog/bedroom-layout-rules-bed-placement-walkways-and-nightstand-spacing",
+    "https://openaccess.thecvf.com/content/CVPR2024/supplemental/Yang_Holodeck_Language_Guided_CVPR_2024_supplemental.pdf",
+    "https://nacto.org/publication/urban-street-design-guide/street-design-elements/sidewalks/",
+    "file:halo-private/worlds/solver/solve.py"
+   ]
+  },
+  {
+   "id": "U8",
+   "group": "universal",
+   "rule": "Keep sizes true against a 1.8 m person: man-made items at scale 0.8-1.25 (the focus up to 1.4), natural items 0.7-1.4 within a cluster, nothing scaled outside its library band; trees 1.5-3.5 x the height of the main building.",
+   "why": "One out-of-scale prop makes the whole scene read as a toy.",
+   "applies_to": "all",
+   "fields": "objects[].scale, choice of tree species",
+   "check": "item_size(use, scale) width and height inside the catalog bands for every object; scale in [0.8, 1.25] for buildings, vehicles, street and room items (focus <= 1.4); if a focus building over 3 m and trees exist: 1.5 <= median tree height / F.height <= 3.5.",
+   "evidence": "practice; the tree ratio is judgement",
+   "sources": [
+    "https://doublegdiecast.com/blogs/news/diorama-composition-basics",
+    "https://modelnexus.it/en/articles/dioramas-telling-a-story-in-a-few-centimeters",
+    "https://book.leveldesignbook.com/process/blockout/metrics",
+    "file:halo-private/worlds/solver/solve.py"
+   ]
+  },
+  {
+   "id": "U9",
+   "group": "universal",
+   "rule": "Scatter from big to small in three height tiers (trees over 5 m; bushes, rocks, logs 0.5-3 m; ground cover under 0.5 m): trees at most 1 per 36 m2 of their zone (6 m apart), mid things 1 per 10-25 m2, ground cover 2-4 x the tree count; anchor tall scatter with `around` + radius on a back or side object, not `edges`, `slopes` or `everywhere`, which also fill the corner nearest the viewer.",
+   "why": "Artists dress big to small, a shipped game spaces trees 6 m and undergrowth 1 m, and our test renders show near-corner trees hiding the scene.",
+   "applies_to": "forest, mountain_lake, desert, beach, street",
+   "fields": "scatter[].item, scatter[].count, scatter[].around, scatter[].radius, scatter[].area",
+   "check": "(a) >= 2 height tiers in outdoor plans (3 in forest); (b) each tree entry: count <= zone_area/36, zone_area = pi*(r^2 - r_anchor^2) for around, 0.45*S^2 for edges, S^2 otherwise; (c) share of scatter copies over 5 m with x+z > 0.35*S <= 15%; (d) ground-cover copies >= 2 x tree copies.",
+   "evidence": "practice (6 m and 1 m from the Horizon talk); (c) is judgement from test renders",
+   "sources": [
+    "https://www.youtube.com/watch?v=_ooDLiU-o6c",
+    "https://80.lv/articles/how-to-design-an-abandoned-church-hidden-in-the-forest-using-unreal-engine-5",
+    "https://www.youtube.com/watch?v=6IojuePYIHo",
+    "https://aigamedev.ai/tutorials/procedural-generation-techniques",
+    "file:halo-private/worlds/compiler/viewer.js"
+   ]
+  },
+  {
+   "id": "U10",
+   "group": "universal",
+   "rule": "Match the sky to the words: dawn -> dawn, morning, noon or afternoon -> day, sunset -> sunset, night -> night, overcast -> overcast, rooms -> indoor; foggy or misty -> fog 0.3-0.5, clear -> 0-0.05, otherwise 0.05-0.15 outdoors; at night or in evening lamplight put a light source (campfire, lamp_post, lantern, fireplace, floor_lamp, table_lamp) within 3 m of the focus; set at most 3 colour names beyond the defaults and spend the one strong accent (red, orange or yellow) on the focus or a small prop beside it.",
+   "why": "Haze separates near from far, a night scene needs a visible light, and one accent on a quiet palette marks the focus.",
+   "applies_to": "all",
+   "fields": "sky.preset, sky.fog, objects[] light sources, objects[].color",
+   "check": "sky.preset equals the map of the prompt's time word; fog inside the range for the mood word; if the prompt says night, evening or lamplight: >= 1 light-source item with gap to F <= 3 m; distinct `color` values <= 4; objects coloured red, orange, yellow, pink, purple or gold <= 2, each being F or within 0.1*S of F.",
+   "evidence": "judgement for the numbers (60-30-10 is a decorators' rule of thumb); haze-for-depth is practice",
+   "sources": [
+    "https://www.youtube.com/watch?v=RG83v_oQ4DY",
+    "https://www.youtube.com/watch?v=obc_eKYP8Ag",
+    "https://www.meltflexai.com/answers/what-is-the-60-30-10-rule-in-interior-design",
+    "https://book.leveldesignbook.com/process/env-art",
+    "https://lowpoly3d.com/en/styles/isometric-low-poly-assets"
+   ]
+  },
+  {
+   "id": "U11",
+   "group": "universal",
+   "rule": "Include every named thing in the asked count (a few 3, several 5, many 12, lots of 20) and nothing from another world type; add at most 3-5 unnamed props, each beside a named thing and explaining it (log and stump by the cabin, mug and books by the armchair); prefer a library item and build from 4-12 parts only what the library lacks, with a plain name.",
+   "why": "The grader counts named things, and three or four telling props say more than a full shelf.",
+   "applies_to": "all",
+   "fields": "objects[].use, objects[].name + parts, scatter[].count",
+   "check": "Existing noun and count check; plus unnamed hand-placed objects <= max(5, number of named things), and every unnamed prop within 6 m (outdoor) or 1.5 m (room) of a named thing.",
+   "evidence": "practice; the prop limit is judgement",
+   "sources": [
+    "https://gamedesign.gg/articles/environmental-storytelling-in-level-design",
+    "https://modelnexus.it/en/articles/dioramas-telling-a-story-in-a-few-centimeters",
+    "file:halo-private/worlds/solver/solve.py"
+   ]
+  },
+  {
+   "id": "R1",
+   "group": "room",
+   "rule": "Build the seating group first: the main seat faces the focal wall item (fireplace, TV or window) from 2-3.5 m, coffee table centred 0.35-0.45 m in front of it, other seats within 2.4 m and turned to the table, rug centred under the table reaching 0.15-0.2 m past each end of the sofa and stopping 0.3-0.45 m short of the walls.",
+   "why": "These are the standard living-room clearances; the rug ties the group into one island.",
+   "applies_to": "room",
+   "fields": "objects[].place.rel=in_front_of dist 0.4, objects[].rot, rug at + scale",
+   "check": "gap(sofa, coffee_table) in [0.3, 0.5] and sideways offset <= 0.2 m; each seat within 2.4 m of the main seat and angle to the table <= 45 deg; main seat to focal item 2-3.5 m and angle <= 30 deg; rug contains the coffee table centre, rug.w >= sofa.w + 0.3, rug edge >= 0.2 m from walls.",
+   "evidence": "standard",
+   "sources": [
+    "https://interiorindex.org/guides/furniture-clearance-guide",
+    "https://roomsketch3d.com/help/dimensions/clearance-around-furniture",
+    "https://kevinfrancisdesign.com/blogs/design-ideas/area-rug-placement-rules-living-room",
+    "https://roomivahome.com/arrange-living-room-tv-and-fireplace"
+   ]
+  },
+  {
+   "id": "R2",
+   "group": "room",
+   "rule": "Back tall and storage pieces (bookshelf, wardrobe, fridge, counter, stove, desk, bed head) against the two far walls (x = -size/2 or z = -size/2) facing in, keep anything over 1.2 m away from the cut-away near walls, and leave a 0.9 m walkway (0.6 m at the least) from the middle of the room to every seat, bed and desk.",
+   "why": "Walls anchor big furniture, walkways make the room usable, and the viewer looks in through the two near walls.",
+   "applies_to": "room",
+   "fields": "objects[].at near a wall, objects[].rot (0 on the -z wall, 90 on the -x wall)",
+   "check": "Each tall or storage item: back edge within 0.15 m of a wall and front . inward normal >= 0.7; no floor item over 1.2 m within 1 m of the walls x=+S/2 or z=+S/2; walk test on a 0.1 m grid with obstacles grown by 0.3 m: the largest free region touches a cell within 0.5 m of the front of every seat, bed and desk.",
+   "evidence": "standard for clearances; near-wall rule derived from viewer.js",
+   "sources": [
+    "https://interiorindex.org/guides/furniture-clearance-guide",
+    "https://arxiv.org/html/2501.04648v2",
+    "https://book.leveldesignbook.com/process/blockout/metrics",
+    "file:halo-private/worlds/compiler/viewer.js"
+   ]
+  },
+  {
+   "id": "R3",
+   "group": "room",
+   "rule": "By room: bedroom, bed head centred on a solid far wall (not under the window) with 0.6-0.9 m free on its open sides and foot and a lamp or small table 0.05-0.15 m beside it; study, desk against a wall near the window with the chair in front facing it and 0.9 m behind the chair; kitchen, counter, stove and fridge along the walls 1.2-2.7 m apart (the three distances total 7.9 m or less) with a 1.07 m clear aisle in front.",
+   "why": "Bed, desk and work-triangle clearances are the published planning numbers for these rooms.",
+   "applies_to": "room",
+   "fields": "objects[].at, objects[].rot, objects[].place.rel=next_to|in_front_of|on",
+   "check": "bed: back edge within 0.15 m of a wall, not overlapping a window on that wall, free strip >= 0.6 m on one long side and the foot; desk chair gap <= 0.15 m and facing the desk, 0.9 m free behind it; kitchen: pairwise centre distances of counter, stove, fridge each in [1.2, 2.7] m, sum <= 7.9 m, 1.0 m free in front of each.",
+   "evidence": "standard (NKBA, IRC-based guides); the counter stands in for the sink, which the library lacks",
+   "sources": [
+    "https://keckfurniture.com/blog/bedroom-layout-rules-bed-placement-walkways-and-nightstand-spacing",
+    "https://decorcopilot.com/blog/feng-shui-bedroom-layout",
+    "https://roomsketch3d.com/help/room-planning/kitchen-work-triangle",
+    "https://interiorindex.org/guides/furniture-clearance-guide"
+   ]
+  },
+  {
+   "id": "S1",
+   "group": "street",
+   "rule": "Lay the street as bands along one axis through the centre: road (a road tile is 7.5 m wide, two lanes), a 0.6-1.8 m kerb strip for lamp posts, trees, hydrants, bins, signs and benches, 1.8-4.5 m of clear pavement, then the building fronts on one straight line 3-7 m from the road edge, facing the road (houses 1.5-3 m further back); cars and buses sit on the road, turned along it.",
+   "why": "This is the standard street cross-section; a shared building line is what makes a row of buildings a street.",
+   "applies_to": "street",
+   "fields": "objects[].at on shared x or z lines, objects[].rot, road tiles",
+   "check": "Road axis = line through the road tiles. Per side: std of building-front distance to the axis <= 0.75 m; road edge to front in [2.4, 8] m; front faces the axis within 20 deg; street furniture 0.3-2.5 m from the road edge; vehicles within the road width and aligned to the axis within 15 deg.",
+   "evidence": "standard",
+   "sources": [
+    "https://nacto.org/publication/urban-street-design-guide/street-design-elements/lane-width/",
+    "https://nacto.org/publication/urban-street-design-guide/street-design-elements/sidewalks/",
+    "https://globaldesigningcities.org/publication/global-street-design-guide/designing-streets-people/designing-for-pedestrians/sidewalks/",
+    "https://github.com/Abhinavbwj/Urban-Design-Skills-Claude/blob/main/skills/street-design/SKILL.md"
+   ]
+  },
+  {
+   "id": "S2",
+   "group": "street",
+   "rule": "Repeat street furniture at even steps along the kerb (the one place for regular spacing): lamp posts every 2.5-3 x their height (4.2 m post -> 10-13 m), street trees 7.5-9 m apart, shop and cafe fronts 5-7 m wide side by side with gaps under 1 m, a bench 0.6-1.2 m back from the kerb facing the road with a bin beside it, the bus alongside its stop.",
+   "why": "Street lighting, trees and shopfronts follow engineering spacing, so rhythm is the realistic look here.",
+   "applies_to": "street",
+   "fields": "objects[].at stepped along the axis, objects[].place.rel=next_to",
+   "check": ">= 3 lamp_posts: spacing/height in [2, 3.5] and spacing CV <= 0.2; hand-placed street trees 6-12 m apart; neighbouring shops and cafes gap <= 1.5 m; bench to road edge 0.6-2 m and facing the road; bus within 3 m of its bus_stop and on the road.",
+   "evidence": "standard",
+   "sources": [
+    "https://globaldesigningcities.org/publication/global-street-design-guide/utilities-and-infrastructure/lighting-and-technology/lighting-design-guidance",
+    "https://github.com/Abhinavbwj/Urban-Design-Skills-Claude/blob/main/skills/street-design/SKILL.md",
+    "https://www.urbaplan.ch/wp-content/uploads/2015/02/jangehl_urbandesign_article-1.pdf",
+    "https://www.alexandriava.gov/sites/default/files/2024-03/guidelines_for_the_design_and_placement_of_bus_stops.pdf"
+   ]
+  },
+  {
+   "id": "S3",
+   "group": "street",
+   "rule": "Keep the street a room and open it to the viewer: building height between 1/3 and 1 x the distance between the two building lines (14-20 m apart on two lanes), anything over 12 m and all skyscrapers at the back (x+z < 0), the near side open or under 7 m, the focus building mid-block on the far side facing the viewer; in a square the focus sits at the centre with buildings on the two far sides and benches `facing` it 3-6 m away.",
+   "why": "Height-to-width ratios of 1:3 to 1:1 feel enclosed, and a tall near side would hide the street from the default view.",
+   "applies_to": "street",
+   "fields": "objects[].at, objects[].rot (0 to 90 faces the viewer), objects[].scale, place.rel=facing",
+   "check": "W = distance between facing building fronts (or 2 x front-to-axis if one-sided): mean building height / W in [0.25, 1.0]; every object over 12 m has v < 0; buildings with v > 0.1*S are <= 7 m; front(F) . (0.707, 0.707) >= 0.5.",
+   "evidence": "standard for the ratio; the open near side and bench distance are judgement",
+   "sources": [
+    "https://www.fcrevite.org/sites/default/files/Assets/documents/Urban-Design-Guidelines/Volume1-UDG-Chapter4.pdf",
+    "https://www.urbaplan.ch/wp-content/uploads/2015/02/jangehl_urbandesign_article-1.pdf",
+    "http://theoryofthemeparks.blogspot.com/2015/08/wayfinding-in-themed-design-weenie.html",
+    "file:halo-private/worlds/compiler/viewer.js"
+   ]
+  },
+  {
+   "id": "F1",
+   "group": "forest",
+   "rule": "Make the forest from individuals, clumps and openings: split trees over 2-4 scatter entries `around` back and side anchors (boulder, stump, log; radius 6-12 m, 5-15 trees each), keep the focus in an opening at least 18 m across that is open toward the viewer, and mix at most two species about 70/30.",
+   "why": "Measured natural stands are clumps, single trees and openings, never an even spread.",
+   "applies_to": "forest",
+   "fields": "scatter[].item, scatter[].around, scatter[].radius, scatter[].count",
+   "check": "Link trees within 6 m into clumps: single trees <= 45% of all trees; >= 1 clump of 5 or more; largest tree-free circle touching F >= max(18 m, 0.3*S) across; >= 2 tree entries on different anchors; top species >= 55% of trees; trees with x+z > 0.35*S <= 15%.",
+   "evidence": "standard (ICO forestry reference data); the viewer-side opening is judgement",
+   "sources": [
+    "https://nwfirescience.org/sites/default/files/publications/ICO-Manager-Guide-version-3-1.pdf",
+    "https://www.sierraforestlegacy.org/Resources/Conservation/FireForestEcology/FireScienceResearch/FuelsManagement/FM-Churchill_etal_FEM_2013_with_Appendix.pdf",
+    "https://www.youtube.com/watch?v=_ooDLiU-o6c",
+    "https://book.leveldesignbook.com/process/env-art"
+   ]
+  },
+  {
+   "id": "F2",
+   "group": "forest",
+   "rule": "Dress the floor by light: bushes on the tree line, ferns and mushrooms in shade within 2-4 m of trees, logs and stumps, flowers and grass in the sunlit opening around the focus; set 3-5 logs, stumps and rocks as one island near the tree line.",
+   "why": "Forests are layered and shade plants sit under trees, sun plants in the gaps and edges.",
+   "applies_to": "forest",
+   "fields": "scatter[].around (log, stump, boulder) radius 2-4, scatter[].area=flat, objects[].place",
+   "check": "mean distance from fern and mushroom copies to the nearest tree, log or stump < mean distance from flower copies to the nearest tree; median bush distance to the nearest tree <= 6 m; 3 height tiers present; ground cover >= 2 x trees.",
+   "evidence": "practice",
+   "sources": [
+    "https://www.keystonenurseries.com/blog/temperate-deciduous-forest-plants",
+    "https://80.lv/articles/how-to-design-an-abandoned-church-hidden-in-the-forest-using-unreal-engine-5",
+    "https://www.youtube.com/watch?v=_ooDLiU-o6c",
+    "https://book.leveldesignbook.com/process/env-art"
+   ]
+  },
+  {
+   "id": "M1",
+   "group": "mountain_lake",
+   "rule": "Use `mountain_valley` (size 60-100, height 0.3-0.4 x size) with the lake at [0,0], 25-40% as wide as the terrain (lake scale = size / 115); set the main building on the far shore at [-d,-d] with rot 45, d = 0.7 x (lake radius + 10), lake radius = 17 x scale, so it faces the water and the viewer; dock `in_front_of` it, boat `next_to` the dock; only low rocks, reeds, a log or a fire on the near shore.",
+   "why": "The preset puts the peaks behind, so this gives rocks in front, lake in the middle, building and peaks behind, with open water keeping the building visible.",
+   "applies_to": "mountain_lake",
+   "fields": "terrain.preset, terrain.size, terrain.height, lake at + scale, objects[focus].at + rot, place.rel=in_front_of|next_to",
+   "check": "lake centre within 0.1*S of the origin; 0.25 <= lake diameter/S <= 0.40; shore gap = dist(F, lake centre) - lake radius - F.depth/2 in [3, 12] m; front(F) within 30 deg of the lake centre; v_F < 0; a dock within 15 m of F; nothing over 2 m with v > 0.5*lake radius inside |u| < lake radius.",
+   "evidence": "practice for the layering; the 3-12 m gap is judgement (real setback is 23 m)",
+   "sources": [
+    "https://www.viewbug.com/blog/landscape-photography-composition-tips-17-expert-techniques-2026-guide",
+    "https://wvphotoblog.com/2023/11/01/guide-to-mountain-landscape-photography-tips",
+    "https://www.co.iron.wi.gov/DocumentCenter/View/303/Title-13-Shoreland-Zoning-Ordinance---March-2-2021-PDF",
+    "file:halo-private/worlds/solver/solve.py"
+   ]
+  },
+  {
+   "id": "M2",
+   "group": "mountain_lake",
+   "rule": "Zone the shore in rings: reeds at the waterline (`shore`, 12-25), rocks in clusters of 3-5 at the waterline and boulders at the foot of the slopes with the largest lowest, conifers in clumps behind the building starting 6 m or more back from the water, grass and flowers on the flat; leave at least half of the shoreline free of trees.",
+   "why": "Real lakeshores run reed belt, shrubs, then forest, and fallen rock gathers at the foot of slopes.",
+   "applies_to": "mountain_lake",
+   "fields": "scatter[].area=shore|flat, scatter[].around + radius, objects[].place.rel=near",
+   "check": "reeds and rock entries use area 'shore'; tree copies within 6 m of the waterline <= 20% of trees; of 12 shoreline sectors at most 6 hold a tree within 10 m of the water.",
+   "evidence": "standard for the plant zones; the half-open shoreline is judgement",
+   "sources": [
+    "https://ask.ifas.ufl.edu/publication/FA163",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10329258",
+    "https://dnr.wisconsin.gov/sites/default/files/topic/ShorelandZoning/watersedge.pdf",
+    "https://najga.org/japanese-garden-garden-rocks",
+    "http://historyofgeology.fieldofscience.com/2011/02/aw31-talus-thoughts.html"
+   ]
+  },
+  {
+   "id": "D1",
+   "group": "desert",
+   "rule": "Keep the desert sparse and evenly spread: at most 1 cactus per 50 m2 and 1 plant of any kind per 10 m2 (about 20-40 cacti, 40-80 small cacti, 10-20 tumbleweeds on 100 m), scattered with `flat` or `everywhere` so neighbours sit 3 m or more apart with bare sand between; palms only within 15 m of a pond or well.",
+   "why": "Desert plants compete for water, so they space out and cover under 20% of the ground; this is the opposite of forest clumping.",
+   "applies_to": "desert",
+   "fields": "scatter[].item, scatter[].count, scatter[].area=flat|everywhere, scatter[].around (pond or well) for palms",
+   "check": "cactus copies <= S^2/50; all plant copies <= S^2/10; median nearest-neighbour distance among cactus copies >= 3 m; every palm within 15 m of a pond, well or water; >= 60% of 10x10 cells hold nothing over 1 m.",
+   "evidence": "standard for density and cover (US Forest Service data); the per-item counts are judgement",
+   "sources": [
+    "https://research.fs.usda.gov/feis/species-reviews/lartri",
+    "https://desertsoftheworld.com/creosote-bush",
+    "https://desertsoftheworld.com/sonoran-desert",
+    "https://research.fs.usda.gov/feis/fire-regimes/sonoran-desert-scrub"
+   ]
+  },
+  {
+   "id": "D2",
+   "group": "desert",
+   "rule": "Let one landform carry the scene: one rock arch, cliff, dune or boulder group as the tallest thing, behind the focus, with 3-5 rocks or boulders of mixed scale (1.4, 1.0, 0.7) at its foot; pitch any camp (tent, fire 4.5 m away, 3-5 crates or barrels beside the tent or car) on flat ground in front of it; `dunes` terrain height 6-12.",
+   "why": "In an empty landscape the one tall shape is the landmark, and rock debris collects at its foot.",
+   "applies_to": "desert",
+   "fields": "objects[].at, objects[].place.rel=near|next_to|behind, objects[].scale, terrain.height",
+   "check": "the tallest object is a landform with v < v_F; >= 3 rocks or boulders within 1.5 x its width with std(scale) >= 0.15; tent to campfire gap in [3.5, 7] m; crates and barrels within 4 m of the tent or car with nearest-neighbour gap <= 1 m; slope under camp objects <= 0.15.",
+   "evidence": "practice",
+   "sources": [
+    "https://book.leveldesignbook.com/process/blockout/massing/composition",
+    "https://level-design.org/?page_id=2261",
+    "https://www.granddesignlandscape.com/how-to-place-boulders-in-landscape",
+    "http://historyofgeology.fieldofscience.com/2011/02/aw31-talus-thoughts.html",
+    "https://campkitchen.us/blogs/news/where-to-set-up-camp-kitchen-placement"
+   ]
+  },
+  {
+   "id": "B1",
+   "group": "beach",
+   "rule": "Lay the beach in bands parallel to the water (`beach` preset with terrain.water level 0 puts the sea on the far side, below z = -0.2 x size): only a sandcastle, surfboard or boat in the first 4 m above the waterline, towels, loungers and umbrellas on the dry sand in the next 20 m, huts, cafe, palms, grass and bushes behind that; the lifeguard tower stands at the front of the dry sand with no umbrella in front of it; things that watch the sea face it (rot 180).",
+   "why": "Beaches are zoned by the tide: wet sand stays empty, plants start above the high-water line, and lifeguards need a clear view.",
+   "applies_to": "beach",
+   "fields": "terrain.preset, terrain.water.level, objects[].at (z sets the band), objects[].rot, scatter[].around",
+   "check": "waterline z0 = where ground crosses the water level. Umbrellas, towels, loungers: z in [z0+4, z0+24]; plant scatter copies: >= 90% with z > z0+15; buildings: z > mean umbrella z; lifeguard tower z < mean umbrella z and no umbrella within 5 m sideways between it and the water; towers, loungers, benches: front . (0,-1) >= 0.7; other buildings front . (0,-1) >= -0.2.",
+   "evidence": "standard for the zones; band widths from one measured profile; a cafe turned along the beach (rot 90) so its front shows is judgement",
+   "sources": [
+    "https://geo.libretexts.org/Courses/American_Meteorological_Society/Introduction_to_Ocean_Sciences_6e_(Segar)/11%3A_Coasts/11.02%3A_Beaches",
+    "https://www.scirp.net/journal/paperinformation?paperid=53507",
+    "https://www.coastalwiki.org/wiki/Shore_protection_vegetation",
+    "https://www.surfsidebeach.org/201/Beach-Shading-Devices"
+   ]
+  },
+  {
+   "id": "B2",
+   "group": "beach",
+   "rule": "Keep at least 60% of the dry sand empty and gather people-things into 2-4 camps (one umbrella, 1-2 towels or loungers, one small prop), camps 2.5-6 m apart and staggered, not in a grid; in a rocky cove put the cliff on a far side with boulders at its foot (largest lowest) and boats and buoys on the water.",
+   "why": "Open sand is the rest area of a beach scene, and umbrella rows keep walking lanes of about 2.5-3 m.",
+   "applies_to": "beach",
+   "fields": "objects[].at, objects[].place.rel=next_to, scatter[].item=buoy",
+   "check": "umbrella nearest-neighbour distance >= 2.4 m; each towel or lounger within 1.5 m of an umbrella; umbrellas not collinear and evenly spaced (U5 test); >= 60% of dry-sand grid cells empty; cliffs have v < 0; boulders within 1.5 x cliff width of a cliff.",
+   "evidence": "thin (umbrella spacing from one local guide and one town ordinance); the camp grouping is judgement",
+   "sources": [
+    "https://bettercanesumbrellas.com/blogs/education/myrtle-beach-umbrella-rules-2026-local-guide",
+    "https://www.surfsidebeach.org/201/Beach-Shading-Devices",
+    "https://www.artstation.com/alexnzz/blog/B4Nj/environment-breakdown",
+    "http://historyofgeology.fieldofscience.com/2011/02/aw31-talus-thoughts.html"
+   ]
+  }
+ ]
+}

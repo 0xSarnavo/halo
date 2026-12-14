@@ -1,0 +1,25 @@
+{
+  "version": "item.v1",
+  "grid": 24,
+  "name": "dog",
+  "commands": [
+    {"part": "body", "sphere": {"center": [11, 9, 12], "radius": [6, 3, 3]}, "block": "orange"},
+    {"part": "belly", "sphere": {"center": [11, 7, 12], "radius": [5, 1.5, 2.5]}, "block": "cream"},
+    {"part": "leg", "line": {"from": [7, 1, 10], "to": [7, 7, 10], "radius": 1}, "block": "orange"},
+    {"part": "leg", "line": {"from": [7, 1, 14], "to": [7, 7, 14], "radius": 1}, "block": "orange"},
+    {"part": "leg", "line": {"from": [15, 1, 10], "to": [15, 7, 10], "radius": 1}, "block": "orange"},
+    {"part": "leg", "line": {"from": [15, 1, 14], "to": [15, 7, 14], "radius": 1}, "block": "orange"},
+    {"part": "paw", "box": [6, 0, 9, 8, 0, 11], "block": "cream"},
+    {"part": "paw", "box": [6, 0, 13, 8, 0, 15], "block": "cream"},
+    {"part": "paw", "box": [14, 0, 9, 16, 0, 11], "block": "cream"},
+    {"part": "paw", "box": [14, 0, 13, 16, 0, 15], "block": "cream"},
+    {"part": "head", "sphere": {"center": [18, 13, 12], "radius": 3}, "block": "orange"},
+    {"part": "snout", "box": [20, 11, 11, 23, 13, 13], "block": "cream"},
+    {"part": "nose", "box": [23, 13, 12, 23, 13, 12], "block": "black"},
+    {"part": "eye left", "box": [20, 14, 10, 20, 14, 10], "block": "black"},
+    {"part": "eye right", "box": [20, 14, 14, 20, 14, 14], "block": "black"},
+    {"part": "ear left", "box": [17, 12, 8, 18, 15, 8], "block": "brown"},
+    {"part": "ear right", "box": [17, 12, 16, 18, 15, 16], "block": "brown"},
+    {"part": "tail", "line": {"from": [5, 10, 12], "to": [2, 14, 12], "radius": 0.5}, "block": "orange"}
+  ]
+}

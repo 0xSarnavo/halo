@@ -1,0 +1,39 @@
+# Inkling-2-Mini on Baseten: the same vLLM server as pipeline/modal_jobs/serve_inkling_mini.py, on one H100.
+# A backup for the maker's `inkling` provider (worlds/gen/teach.py, provider `baseten-inkling`).
+#
+#   truss push pipeline/serving/baseten --promote      # deploy (published, production)
+#   Then scale-to-zero, once per deployment: PATCH api.baseten.co/v1/models/<model>/deployments/<deployment>/
+#   autoscaling_settings with {"min_replica": 0, "max_replica": 1, "scale_down_delay": 300}.
+#   The URL for .env (BASETEN_INKLING_URL): https://model-<model>.api.baseten.co/environments/production/sync
+#
+# Not deployed yet: on Dec 8 Baseten refused the push ("Custom base images not supported for your organization.
+# Contact support@baseten.co"). It needs Baseten to turn custom base images on for the workspace.
+#
+# The image is used as is (no_build_with_start_script): Baseten adds no layers, so Halo's vLLM build is untouched.
+# Weights come through Baseten's weight cache (BDN) from the pinned HF snapshot, mounted read-only.
+# Auth: Baseten's gateway checks the workspace API key (Authorization: Api-Key or Bearer), so vLLM runs without
+# its own key. The container runs as a non-root user: caches go to /tmp.
+model_name: inkling-2-mini
+description: thinkingmachines/Inkling-2-Mini on vLLM (Halo's vllm-0.34.0rc1.dev1133 image), OpenAI-compatible.
+base_image:
+  image: public.ecr.aws/whitecircle/halo:vllm-0.34.0rc1.dev1133
+docker_server:
+  no_build_with_start_script: true
+  # Flags copied from serve_inkling_mini.py serve_command(): keep the two in step.
+  start_command: 'export HOME=/tmp/home XDG_CACHE_HOME=/tmp/cache VLLM_CACHE_ROOT=/tmp/vllm-cache VLLM_SERVER_DEV_MODE=0 HF_HUB_OFFLINE=1; mkdir -p /tmp/home /tmp/cache; exec vllm serve /models/inkling-2-mini --served-model-name thinkingmachines/Inkling-2-Mini thinkingmachines/inkling-2-mini --host 0.0.0.0 --port 8000 --tensor-parallel-size 1 --max-model-len 49152 --gpu-memory-utilization 0.82 --reasoning-parser inkling --enable-prefix-caching --uvicorn-log-level warning --speculative-config ''{"method":"dspark","num_speculative_tokens":7,"draft_sample_method":"probabilistic"}'''
+  server_port: 8000
+  predict_endpoint: /v1/chat/completions
+  readiness_endpoint: /health
+  liveness_endpoint: /health
+weights:
+  - source: "hf://thinkingmachines/Inkling-2-Mini@fcd43a4241eb71e9f56f5f4d4bb125438cc613d9"
+    mount_location: /models/inkling-2-mini
+    ignore_patterns: [".eval_results/*"]
+resources:
+  accelerator: H100
+  use_gpu: true
+runtime:
+  predict_concurrency: 128
+  streaming_read_timeout: 600
+  health_checks:
+    startup_threshold_seconds: 2400  # first start: image pull, weights, torch.compile, FlashInfer autotune

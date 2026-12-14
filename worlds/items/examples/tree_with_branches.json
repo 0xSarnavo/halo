@@ -1,0 +1,20 @@
+{
+  "version": "item.v1",
+  "grid": 24,
+  "name": "tree with branches",
+  "commands": [
+    {"part": "trunk", "cylinder": {"axis": "y", "center": [12, 12], "radius": 1.5, "from": 0, "to": 10}, "block": "brown"},
+    {"part": "trunk top", "line": {"from": [12, 10, 12], "to": [12, 15, 12], "radius": 1}, "block": "brown"},
+    {"part": "root", "line": {"from": [12, 0, 12], "to": [7, 0, 14], "radius": 0.5}, "block": "dark_wood"},
+    {"part": "root", "line": {"from": [12, 0, 12], "to": [17, 0, 10], "radius": 0.5}, "block": "dark_wood"},
+    {"part": "branch", "line": {"from": [12, 8, 12], "to": [6, 14, 9], "radius": 1}, "block": "brown"},
+    {"part": "branch", "line": {"from": [12, 10, 12], "to": [18, 15, 15], "radius": 1}, "block": "brown"},
+    {"part": "branch", "line": {"from": [12, 12, 12], "to": [9, 17, 17], "radius": 0.5}, "block": "brown"},
+    {"part": "branch", "line": {"from": [12, 12, 12], "to": [16, 18, 7], "radius": 0.5}, "block": "brown"},
+    {"part": "leaves top", "sphere": {"center": [12, 18, 12], "radius": 4}, "block": "green"},
+    {"part": "leaves", "sphere": {"center": [6, 15, 9], "radius": 3}, "block": "dark_green"},
+    {"part": "leaves", "sphere": {"center": [18, 16, 15], "radius": 3}, "block": "dark_green"},
+    {"part": "leaves", "sphere": {"center": [9, 18, 17], "radius": 2.5}, "block": "green"},
+    {"part": "leaves", "sphere": {"center": [16, 19, 7], "radius": 2.5}, "block": "grass"}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "version": "world.v1",
+  "terrain": {"preset": "mountain_valley", "size": 80, "height": 28, "seed": 11},
+  "sky": {"preset": "dawn", "fog": 0.4},
+  "scatter": [
+    {"item": "pine", "around": "boulder", "radius": 24, "count": 45},
+    {"item": "pine", "around": "stump", "radius": 9, "count": 7},
+    {"item": "rock", "area": "shore", "count": 7},
+    {"item": "reeds", "area": "shore", "count": 15},
+    {"item": "grass_tuft", "area": "flat", "count": 40}
+  ],
+  "objects": [
+    {"id": "lake", "use": "lake", "at": [0, 0], "scale": 0.75},
+    {"id": "cabin", "use": "cabin", "at": [-16, -16], "rot": 45, "scale": 1.4, "material": "wood"},
+    {"id": "dock", "use": "dock", "place": {"rel": "in_front_of", "target": "cabin", "dist": 2}, "material": "wood"},
+    {"id": "canoe", "use": "canoe", "place": {"rel": "next_to", "target": "dock"}, "color": "red"},
+    {"id": "campfire", "use": "campfire", "place": {"rel": "right_of", "target": "cabin", "dist": 4}},
+    {"id": "log", "use": "log", "place": {"rel": "facing", "target": "campfire", "dist": 1.2}},
+    {"id": "boulder", "use": "boulder", "place": {"rel": "behind", "target": "cabin", "dist": 6}},
+    {"id": "stump", "use": "stump", "at": [-30, 14]},
+    {"id": "rock_a", "use": "rock", "at": [15, 13], "scale": 1.4},
+    {"id": "rock_b", "use": "rock", "place": {"rel": "next_to", "target": "rock_a"}},
+    {"id": "rock_c", "use": "rock", "place": {"rel": "near", "target": "rock_a", "dist": 1}, "scale": 0.7}
+  ]
+}

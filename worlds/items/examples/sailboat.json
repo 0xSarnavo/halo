@@ -1,0 +1,18 @@
+{
+  "version": "item.v1",
+  "grid": 32,
+  "name": "sailboat",
+  "commands": [
+    {"part": "hull", "cylinder": {"axis": "x", "center": [5, 15], "radius": 5, "from": 6, "to": 23}, "block": "white"},
+    {"part": "bow", "cone": {"axis": "x", "center": [5, 15], "radius": 5, "from": 24, "to": 30}, "block": "white"},
+    {"part": "open top", "box": [6, 6, 9, 30, 10, 21], "block": "air"},
+    {"part": "keel", "box": [8, 0, 14, 22, 0, 16], "block": "dark_red"},
+    {"part": "deck", "box": [7, 5, 11, 23, 5, 19], "block": "tan"},
+    {"part": "cabin", "box": [16, 6, 13, 20, 7, 17], "block": "oak"},
+    {"part": "mast", "line": {"from": [14, 6, 15], "to": [14, 28, 15], "radius": 0.5}, "block": "dark_wood"},
+    {"part": "boom", "line": {"from": [5, 7, 15], "to": [13, 7, 15], "radius": 0.5}, "block": "dark_wood"},
+    {"part": "main sail", "wedge": {"box": [5, 8, 15, 13, 27, 15], "low": "-x"}, "block": "white"},
+    {"part": "jib", "wedge": {"box": [15, 9, 15, 25, 24, 15], "low": "+x"}, "block": "cream"},
+    {"part": "flag", "box": [14, 29, 15, 16, 30, 15], "block": "red"}
+  ]
+}

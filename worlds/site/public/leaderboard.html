@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Judge Leaderboard</title>
+<meta name="description" content="Live ranking of AI models at building 3D worlds, from blind human votes.">
+<style>
+:root{--bg:#15171c;--panel:#1e2128;--fg:#eceae6;--muted:#9a9a9a;--line:#30333b;--accent:#e0a050;--guide:#7fb2e0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,sans-serif}
+a{color:var(--accent)} .wrap{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:8px 0} .muted{color:var(--muted)}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left} th{color:var(--muted);font-weight:500;font-size:13px}
+td.num,th.num{text-align:right} .bar{height:8px;border-radius:4px;background:var(--accent);min-width:2px}
+.tag{font-size:12px;border:1px solid var(--guide);color:var(--guide);border-radius:10px;padding:1px 7px;margin-left:6px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin-top:6px}
+.how{margin-top:22px;font-size:14px}
+@media (max-width:600px){.hide-sm{display:none}}
+</style></head><body><div class="wrap">
+<p><a href="/">← Judge worlds</a></p>
+<h1>🏆 Leaderboard</h1>
+<div class="stats muted"><span id="votes">…</span><span id="voters"></span><span id="updated"></span></div>
+<table><thead><tr><th>#</th><th>Model and setup</th><th class="num">Score</th><th class="hide-sm" style="width:28%"></th><th class="num">Win rate</th><th class="num hide-sm">Ranked #1</th></tr></thead>
+<tbody id="rows"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody></table>
+<div class="how muted">
+<p><b>How scores work:</b> every ranking becomes head-to-head results (each world beats every world ranked below it). Scores are Bradley-Terry ratings on an Elo-like scale centred on 1000: a 100-point gap means the higher one wins about 64% of head-to-heads. "+ guide" means the model got our design guide with the prompt.</p>
+<p>Prompts are the same 12 for every model. Votes are blind; names appear only after a vote. Frontier models here are a comparison point only.</p>
+</div></div>
+<script>
+async function refresh() {
+  try {
+    const d = await (await fetch("/api/leaderboard")).json();
+    document.getElementById("votes").textContent = `${d.votes} votes`;
+    document.getElementById("voters").textContent = `${d.voters} judges`;
+    document.getElementById("updated").textContent = `updated ${new Date().toLocaleTimeString()}`;
+    const lo = Math.min(...d.rows.map((r) => r.score)), hi = Math.max(...d.rows.map((r) => r.score));
+    document.getElementById("rows").innerHTML = d.rows.map((r, i) => `<tr><td>${i + 1}</td>
+      <td>${r.model}${r.guide ? '<span class="tag">+ guide</span>' : ""}</td><td class="num">${r.score}</td>
+      <td class="hide-sm"><div class="bar" style="width:${hi > lo ? Math.round(((r.score - lo) / (hi - lo)) * 100) : 50}%"></div></td>
+      <td class="num">${r.win_rate === null ? "–" : Math.round(r.win_rate * 100) + "%"}</td><td class="num hide-sm">${r.firsts}</td></tr>`).join("");
+  } catch { document.getElementById("votes").textContent = "Could not load the leaderboard."; }
+}
+refresh(); setInterval(refresh, 30000);
+</script></body></html>

@@ -1,0 +1,247 @@
+{
+ "model": "thinkingmachines/Inkling-2-Mini",
+ "adapter": null,
+ "seed": 1,
+ "gen_seed": 1,
+ "split": "held_out",
+ "visual": "none",
+ "n": 300,
+ "seconds": 295,
+ "engine": "vllm",
+ "max_new_tokens": 15000,
+ "cap_hit_share": 0.0,
+ "request_errors": 0,
+ "all": {
+  "n": 300,
+  "valid_rate": 0.81,
+  "composite": 0.7467,
+  "composite_ci95": [
+   0.7022,
+   0.7877
+  ],
+  "scores": {
+   "colour": 0.9738,
+   "proportion": 0.8909,
+   "symmetry": 0.9089,
+   "detail": 0.9451,
+   "fill": 0.9978
+  },
+  "output_tokens_mean": 3725.1,
+  "commands_mean": 15.7,
+  "failures": {
+   "bad_number": 31,
+   "floating_part": 10,
+   "unknown_block": 8,
+   "out_of_grid": 7,
+   "bad_value": 1
+  }
+ },
+ "by_category": {
+  "animals": {
+   "n": 38,
+   "valid_rate": 0.6053,
+   "composite": 0.5635,
+   "composite_ci95": [
+    0.4131,
+    0.718
+   ],
+   "scores": {
+    "proportion": 0.913,
+    "symmetry": 0.8112,
+    "detail": 1.0,
+    "fill": 1.0
+   },
+   "output_tokens_mean": 4218.7,
+   "commands_mean": 18.6,
+   "failures": {
+    "bad_number": 7,
+    "unknown_block": 4,
+    "out_of_grid": 3,
+    "floating_part": 1
+   }
+  },
+  "buildings": {
+   "n": 37,
+   "valid_rate": 0.8919,
+   "composite": 0.8194,
+   "composite_ci95": [
+    0.7111,
+    0.9125
+   ],
+   "scores": {
+    "colour": 0.9823,
+    "proportion": 0.8485,
+    "symmetry": 0.9563,
+    "detail": 1.0,
+    "fill": 1.0
+   },
+   "output_tokens_mean": 4504.9,
+   "commands_mean": 18.3,
+   "failures": {
+    "floating_part": 2,
+    "bad_number": 2
+   }
+  },
+  "fantasy": {
+   "n": 37,
+   "valid_rate": 0.7568,
+   "composite": 0.7195,
+   "composite_ci95": [
+    0.5912,
+    0.8447
+   ],
+   "scores": {
+    "colour": 0.9133,
+    "proportion": 0.9643,
+    "symmetry": 0.9042,
+    "detail": 1.0,
+    "fill": 1.0
+   },
+   "output_tokens_mean": 3699.0,
+   "commands_mean": 16.1,
+   "failures": {
+    "floating_part": 5,
+    "bad_number": 3,
+    "unknown_block": 1
+   }
+  },
+  "food": {
+   "n": 37,
+   "valid_rate": 0.7027,
+   "composite": 0.6126,
+   "composite_ci95": [
+    0.4753,
+    0.7345
+   ],
+   "scores": {
+    "proportion": 0.8269,
+    "symmetry": 0.9499,
+    "detail": 0.7933,
+    "fill": 1.0
+   },
+   "output_tokens_mean": 2783.2,
+   "commands_mean": 7.5,
+   "failures": {
+    "bad_number": 9,
+    "out_of_grid": 2
+   }
+  },
+  "furniture": {
+   "n": 38,
+   "valid_rate": 0.9211,
+   "composite": 0.8518,
+   "composite_ci95": [
+    0.7619,
+    0.9241
+   ],
+   "scores": {
+    "colour": 0.9907,
+    "proportion": 0.8,
+    "symmetry": 0.9263,
+    "detail": 0.9381,
+    "fill": 0.9976
+   },
+   "output_tokens_mean": 3110.8,
+   "commands_mean": 15.7,
+   "failures": {
+    "bad_number": 1,
+    "unknown_block": 1,
+    "out_of_grid": 1
+   }
+  },
+  "nature": {
+   "n": 38,
+   "valid_rate": 0.8684,
+   "composite": 0.798,
+   "composite_ci95": [
+    0.6887,
+    0.8976
+   ],
+   "scores": {
+    "proportion": 0.9697,
+    "symmetry": 0.8371,
+    "detail": 0.9811,
+    "fill": 0.9941
+   },
+   "output_tokens_mean": 3591.3,
+   "commands_mean": 16.6,
+   "failures": {
+    "bad_number": 3,
+    "out_of_grid": 1,
+    "unknown_block": 1
+   }
+  },
+  "objects": {
+   "n": 37,
+   "valid_rate": 0.8649,
+   "composite": 0.7711,
+   "composite_ci95": [
+    0.6674,
+    0.8645
+   ],
+   "scores": {
+    "colour": 1.0,
+    "proportion": 0.9062,
+    "symmetry": 0.854,
+    "detail": 0.8424,
+    "fill": 0.9931
+   },
+   "output_tokens_mean": 3273.8,
+   "commands_mean": 9.0,
+   "failures": {
+    "bad_number": 4,
+    "bad_value": 1
+   }
+  },
+  "vehicles": {
+   "n": 38,
+   "valid_rate": 0.8684,
+   "composite": 0.8362,
+   "composite_ci95": [
+    0.7261,
+    0.9365
+   ],
+   "scores": {
+    "colour": 0.9512,
+    "proportion": 0.9091,
+    "symmetry": 0.9858,
+    "detail": 0.9962,
+    "fill": 0.9987
+   },
+   "output_tokens_mean": 4602.7,
+   "commands_mean": 22.8,
+   "failures": {
+    "floating_part": 2,
+    "bad_number": 2,
+    "unknown_block": 1
+   }
+  }
+ },
+ "by_split": {
+  "held_out": {
+   "n": 300,
+   "valid_rate": 0.81,
+   "composite": 0.7467,
+   "composite_ci95": [
+    0.7022,
+    0.7877
+   ],
+   "scores": {
+    "colour": 0.9738,
+    "proportion": 0.8909,
+    "symmetry": 0.9089,
+    "detail": 0.9451,
+    "fill": 0.9978
+   },
+   "output_tokens_mean": 3725.1,
+   "commands_mean": 15.7,
+   "failures": {
+    "bad_number": 31,
+    "floating_part": 10,
+    "unknown_block": 8,
+    "out_of_grid": 7,
+    "bad_value": 1
+   }
+  }
+ }
+}

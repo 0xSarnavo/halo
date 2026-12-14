@@ -1,0 +1,15 @@
+{
+  "version": "item.v1",
+  "grid": 24,
+  "name": "bed",
+  "commands": [
+    {"part": "headboard", "box": [20, 0, 4, 21, 12, 19], "block": "oak"},
+    {"part": "headboard trim", "box": [20, 13, 6, 21, 13, 17], "block": "dark_wood"},
+    {"part": "footboard", "box": [2, 0, 4, 3, 7, 19], "block": "oak"},
+    {"part": "frame", "box": [4, 3, 4, 19, 4, 19], "block": "dark_wood"},
+    {"part": "mattress", "box": [4, 5, 5, 19, 6, 18], "block": "white"},
+    {"part": "blanket", "box": [4, 5, 4, 15, 7, 19], "block": "blue"},
+    {"part": "blanket fold", "box": [14, 8, 4, 15, 8, 19], "block": "light_blue"},
+    {"part": "pillow", "box": [16, 7, 6, 19, 8, 17], "block": "cream"}
+  ]
+}

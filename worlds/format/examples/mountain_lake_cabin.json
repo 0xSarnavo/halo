@@ -1,0 +1,29 @@
+{
+  "version": "world.v1",
+  "terrain": {"preset": "mountain_valley", "size": 120, "height": 35, "seed": 7, "snow": 0.3},
+  "sky": {"preset": "sunset", "fog": 0.2},
+  "scatter": [
+    {"item": "pine", "around": "lake", "radius": 45, "count": 60},
+    {"item": "rock", "area": "shore", "count": 14},
+    {"item": "reeds", "area": "shore", "count": 25},
+    {"item": "grass_tuft", "area": "flat", "count": 120}
+  ],
+  "objects": [
+    {"id": "lake", "use": "lake", "at": [0, 0], "scale": 1.2},
+    {"id": "cabin", "use": "cabin", "place": {"rel": "near", "target": "lake", "dist": 8}, "material": "wood"},
+    {"id": "dock", "use": "dock", "place": {"rel": "in_front_of", "target": "cabin", "dist": 4}, "material": "wood"},
+    {"id": "canoe", "use": "canoe", "place": {"rel": "next_to", "target": "dock"}, "color": "red"},
+    {"id": "campfire", "use": "campfire", "place": {"rel": "left_of", "target": "cabin", "dist": 3}},
+    {
+      "id": "cairn",
+      "name": "stone cairn",
+      "place": {"rel": "near", "target": "campfire", "dist": 4},
+      "parts": [
+        {"shape": "sphere", "size": [0.9, 0.5, 0.8], "at": [0, 0.25, 0], "material": "stone", "color": "grey"},
+        {"shape": "sphere", "size": [0.7, 0.4, 0.6], "at": [0.05, 0.65, 0], "material": "stone", "color": "grey"},
+        {"shape": "sphere", "size": [0.5, 0.3, 0.45], "at": [-0.03, 0.97, 0.02], "material": "stone", "color": "grey"},
+        {"shape": "sphere", "size": [0.3, 0.22, 0.28], "at": [0, 1.2, 0], "material": "stone", "color": "beige"}
+      ]
+    }
+  ]
+}

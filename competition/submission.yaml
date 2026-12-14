@@ -23,7 +23,7 @@ schema: 1
 #   optimization    opt-<model>   make Halo train that model faster or with less memory
 #   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
 # The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
-track: ""
+track: "ft-inkling"
 
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
@@ -31,15 +31,15 @@ track: ""
 partner_tracks: []
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "Inkling Blocks: short prompts to checked 3D block items"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "Rank-16 LoRA SFT of Inkling-2-Mini that turns a short prompt into a 3D item written as shape commands. Valid items on 900 held-out prompt runs rose from 85.4% to 91.8%."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
 # and the submitted commit is your submission.
-base_commit: ""
+base_commit: "f08583f65e4bb927f0f3d61d6d16daaa01ef7824"
 
 # ------------------------------------------------------------------------------------------------------------
 # 2. How we run it                                                                              (every track)
@@ -54,11 +54,11 @@ base_commit: ""
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
+  command: "python -m worlds.eval.launch_item_eval --model Sarnavo/inkling-blocks-lora --seed 1 --out /tmp/items/ours"  # ONE command that reproduces your result
   config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  hardware: "H100"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  minutes: 9     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,18 +68,26 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  metric: "share of held-out prompts with a valid item.v1 item"        # what you measured, for example "tokens per second per GPU" or "task success"
+  unit: "fraction of 900 prompt runs (3 seeds x 300)"
+  baseline: 0.8544    # headline number WITHOUT your change (base commit, or the base model)
+  value: 0.9178       # the same WITH it
+  repeats: 3     # how many times you measured each side. At least 3.
+  seed: 42           # training seed; the eval seeds are 1, 2 and 3
+  conditions: "One H100, vLLM image halo:vllm-0.34.0rc1.dev1133, reasoning_effort none for both models, temperature 0.7, 15000-token cap, concurrency 48, 300 prompts per seed"    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {label: "seed 1, valid share", baseline: 0.81, value: 0.91}
+    - {label: "seed 2, valid share", baseline: 0.85, value: 0.92}
+    - {label: "seed 3, valid share", baseline: 0.9033, value: 0.9233}
+    - {label: "all seeds, structure composite", baseline: 0.7883, value: 0.8382}
+    - {label: "all seeds, mean output tokens", baseline: 3749.6, value: 3453.9}
+    - {label: "all seeds, answers at the token cap", baseline: 0, value: 1}
+    - {label: "blind picture test, wins out of 100 with 12 ties", baseline: 44, value: 44}
+  # Format:      # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -102,15 +110,29 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "Sarnavo/inkling-blocks-lora"        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  recipe: "pipeline/legacy_blocks/sft-run-a.yaml"            # path of the Halo config you trained with
+  command: "python scripts/training/sft.py pipeline/legacy_blocks/sft-run-a.yaml --report_to=none"  # the training command you ran. Its seed goes in result.seed.
+  dataset: "https://huggingface.co/datasets/Sarnavo/inkling-blocks-data"  # where your FULL training dataset is, on HuggingFace
+  dataset_code: "pipeline/legacy_blocks/build_run_a.py"      # path of the code that generated it
+  generated_with:
+    - "Mistral: mistral-large-4-0"
+    - "Meta: muse-spark-1.3"
+    - "Modal: thinkingmachines/Inkling-2-Mini"
+    - "OpenAI Codex: gpt-6-luna"
+    - "OpenAI Codex: gpt-6-sol"
+    - "Claude: claude-opus-5-5"
+    - "Claude: claude-sonnet-5-5"
+    - "Claude: claude-haiku-5-5"
+    - "OpenRouter: z-ai/glm-5.4"
+    - "Nebius: zai-org/GLM-5.4"
+    - "Nebius: deepseek-ai/DeepSeek-V4-Pro-0813"
+    - "OpenRouter: qwen/qwen4-max"
+    - "OpenRouter: thinkingmachines/inkling-2-small"
+  #   # models that generated the data, each as "<service>: <model>"
+  eval_command: "python -m worlds.eval.launch_item_eval --model Sarnavo/inkling-blocks-lora --seed 1 --out /tmp/items/ours"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_data: "worlds/gen/item_prompts.py (held_out split, made from the seed)"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -138,7 +160,7 @@ partner:
 #   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
 #     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
 #     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
-final_review: false
+final_review: true
 # TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
 # submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
 # Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
@@ -150,16 +172,16 @@ final_review: false
 #      for example trajectories.tar.gz.
 trajectories: []
 builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://huggingface.co/spaces/Sarnavo/inkling-blocks"         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+artifacts: ["competition/evals", "competition/NEXT-RUN-RESULTS.md"]       # paths with logs, traces or profiles
+agents: [{name: "Claude Code", model: "claude-opus-5-5"}, {name: "Codex", model: "not recorded"}]          # coding agents used: - {name: "Claude Code", model: "..."}
+notes: "We missed the cutoff. A first run was trained and tested before it (834 valid against 766 out of 900). The released checkpoint is a retrain on the same 1,503 rows, settings and seed, finished on Dec 15, and all numbers here are from it. The default thinking level gives the base model a lower score, so both models are compared at reasoning_effort none, chosen on seed 0."           # free form: anything else the judges should know
+limitations: "The score checks structure, not looks. The 900 runs cover 524 distinct prompt and grid pairs. Seed 1 prompts were used earlier with the base model to choose the token cap. It did not make items look better in a blind test of 100 pairs. General skills were not measured. An added set of 78 TRELLIS items made the model worse and was dropped."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra: {model: "thinkingmachines/Inkling-2-Mini"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}

@@ -1,0 +1,29 @@
+{
+  "version": "item.v1",
+  "grid": 32,
+  "name": "steam train",
+  "commands": [
+    {"part": "chassis", "box": [2, 4, 10, 29, 5, 21], "block": "dark_gray"},
+    {"part": "boiler", "cylinder": {"axis": "x", "center": [10, 15.5], "radius": 4.5, "from": 12, "to": 28}, "block": "dark_green"},
+    {"part": "boiler band", "cylinder": {"axis": "x", "center": [10, 15.5], "radius": 5, "from": 17, "to": 17}, "block": "gold"},
+    {"part": "boiler band", "cylinder": {"axis": "x", "center": [10, 15.5], "radius": 5, "from": 23, "to": 23}, "block": "gold"},
+    {"part": "smokebox door", "cylinder": {"axis": "x", "center": [10, 15.5], "radius": 3.5, "from": 29, "to": 29}, "block": "black"},
+    {"part": "lamp", "box": [30, 9, 15, 30, 10, 16], "block": "glow"},
+    {"part": "chimney", "cylinder": {"axis": "y", "center": [25, 15.5], "radius": 1.5, "from": 15, "to": 19}, "block": "black"},
+    {"part": "chimney cap", "cylinder": {"axis": "y", "center": [25, 15.5], "radius": 2.5, "from": 20, "to": 21}, "block": "dark_gray"},
+    {"part": "steam dome", "sphere": {"center": [19, 15, 15.5], "radius": 2}, "block": "gold"},
+    {"part": "cab", "box": [3, 6, 10, 11, 17, 21], "block": "dark_green"},
+    {"part": "cab window left", "box": [5, 11, 10, 9, 14, 10], "block": "glass"},
+    {"part": "cab window right", "box": [5, 11, 21, 9, 14, 21], "block": "glass"},
+    {"part": "cab roof", "box": [2, 18, 9, 12, 18, 22], "block": "black"},
+    {"part": "cowcatcher", "wedge": {"box": [29, 1, 11, 31, 4, 20], "low": "+x"}, "block": "red"},
+    {"part": "wheel", "cylinder": {"axis": "z", "center": [8, 3], "radius": 3, "from": 8, "to": 9}, "block": "black"},
+    {"part": "wheel", "cylinder": {"axis": "z", "center": [8, 3], "radius": 3, "from": 22, "to": 23}, "block": "black"},
+    {"part": "wheel", "cylinder": {"axis": "z", "center": [16, 3], "radius": 3, "from": 8, "to": 9}, "block": "black"},
+    {"part": "wheel", "cylinder": {"axis": "z", "center": [16, 3], "radius": 3, "from": 22, "to": 23}, "block": "black"},
+    {"part": "wheel", "cylinder": {"axis": "z", "center": [24, 3], "radius": 3, "from": 8, "to": 9}, "block": "black"},
+    {"part": "wheel", "cylinder": {"axis": "z", "center": [24, 3], "radius": 3, "from": 22, "to": 23}, "block": "black"},
+    {"part": "rod left", "box": [8, 3, 7, 24, 3, 7], "block": "silver"},
+    {"part": "rod right", "box": [8, 3, 24, 24, 3, 24], "block": "silver"}
+  ]
+}

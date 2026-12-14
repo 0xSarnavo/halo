@@ -1,0 +1,26 @@
+{
+  "version": "world.v1",
+  "terrain": {"preset": "room", "size": 6, "wall_height": 2.7},
+  "sky": {"preset": "indoor"},
+  "objects": [
+    {"id": "rug", "use": "rug", "at": [0, 0.4], "color": "#b5523b", "material": "fabric"},
+    {"id": "sofa", "use": "sofa", "at": [0, 2.2], "rot": 180, "color": "teal", "material": "fabric"},
+    {"id": "coffee_table", "use": "coffee_table", "place": {"rel": "in_front_of", "target": "sofa", "dist": 0.4}, "material": "wood"},
+    {"id": "mug", "use": "mug", "place": {"rel": "on", "target": "coffee_table"}, "color": "white"},
+    {"id": "fireplace", "use": "fireplace", "at": [0, -2.9], "material": "brick"},
+    {"id": "armchair", "use": "armchair", "place": {"rel": "left_of", "target": "coffee_table", "dist": 1.2}, "rot": -90, "color": "beige", "material": "fabric"},
+    {"id": "floor_lamp", "use": "floor_lamp", "place": {"rel": "next_to", "target": "armchair"}},
+    {"id": "bookshelf", "use": "bookshelf", "at": [2.7, 1], "rot": -90, "material": "wood"},
+    {"id": "window", "use": "window", "at": [-2.9, 0.5], "rot": 90},
+    {"id": "plant", "use": "potted_plant", "place": {"rel": "next_to", "target": "bookshelf"}},
+    {
+      "id": "cat_bed",
+      "name": "cat bed",
+      "place": {"rel": "near", "target": "fireplace", "dist": 1},
+      "parts": [
+        {"shape": "cylinder", "size": [0.6, 0.12, 0.6], "at": [0, 0.06, 0], "material": "fabric", "color": "grey"},
+        {"shape": "cylinder", "size": [0.5, 0.06, 0.5], "at": [0, 0.13, 0], "material": "fabric", "color": "beige"}
+      ]
+    }
+  ]
+}

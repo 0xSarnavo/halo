@@ -1,0 +1,8 @@
+# The root pyproject.toml's rules, plus what CLI run scripts need (the root file is a sensitive path).
+extend = "../pyproject.toml"
+
+[lint.per-file-ignores]
+# CLIs: printing is the interface.
+"**" = ["T20"]
+# Modal functions import packages that exist only in their container image.
+"modal_jobs/**" = ["PLC0415"]

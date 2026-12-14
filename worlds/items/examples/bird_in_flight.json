@@ -1,0 +1,21 @@
+{
+  "version": "item.v1",
+  "grid": 24,
+  "name": "bird in flight",
+  "commands": [
+    {"part": "body", "sphere": {"center": [11, 12, 12], "radius": [5, 2.5, 2.5]}, "block": "red"},
+    {"part": "belly", "sphere": {"center": [11, 11, 12], "radius": [4, 1.5, 2]}, "block": "cream"},
+    {"part": "head", "sphere": {"center": [16, 14, 12], "radius": 2.5}, "block": "red"},
+    {"part": "beak", "cone": {"axis": "x", "center": [14, 12], "radius": 1, "from": 19, "to": 21}, "block": "orange"},
+    {"part": "eye left", "box": [17, 15, 10, 17, 15, 10], "block": "black"},
+    {"part": "eye right", "box": [17, 15, 14, 17, 15, 14], "block": "black"},
+    {"part": "wing left", "box": [8, 13, 6, 13, 13, 9], "block": "red"},
+    {"part": "wing left outer", "box": [9, 14, 2, 12, 14, 5], "block": "red"},
+    {"part": "wing left tip", "box": [9, 14, 2, 12, 14, 3], "block": "black"},
+    {"part": "wing right", "box": [8, 13, 15, 13, 13, 18], "block": "red"},
+    {"part": "wing right outer", "box": [9, 14, 19, 12, 14, 22], "block": "red"},
+    {"part": "wing right tip", "box": [9, 14, 21, 12, 14, 22], "block": "black"},
+    {"part": "tail", "box": [3, 12, 10, 6, 12, 14], "block": "red"},
+    {"part": "tail tip", "box": [2, 12, 9, 2, 12, 15], "block": "dark_red"}
+  ]
+}

@@ -1,0 +1,1167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Item gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+/* VOICE work: a review tool the team scans quickly
+   IDEA a contact sheet: one still per prompt, open one to see every maker side by side
+   PICTURE the items themselves, stills in the list, live 3D in the compare view
+   COLOUR white ground, near-black ink, soft grey tiles, signal red only for the active tab and the baseline mark; night #0f0f10
+   TYPE Archivo, wide 800 for the title, regular for text
+   LAYOUT title and tabs on one line, filters and search on the next, then the grid; phone keeps two columns */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f0f10);--ink:light-dark(#141414,#ececec);--muted:light-dark(#686868,#9c9c9c);--line:light-dark(#e3e3e3,#2a2a2c);--tile:light-dark(#f2f2f0,#19191b);--tile2:light-dark(#e9e9e6,#212124);--slab:light-dark(#d7d6d2,#2e2e31);--red:#e4002b;--pass:light-dark(#0b7a3a,#4cc27a);--fail:light-dark(#c4001f,#ff7085);--held:light-dark(#8a6a00,#d9b54a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+button{font:inherit;color:inherit}
+#stage{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5}
+.thumb.live img{opacity:0}.thumb.live{cursor:grab;touch-action:none}.card,.card img{-webkit-user-drag:none}
+#ref{position:absolute;width:0;height:0;background:var(--tile);color:var(--slab)}
+.wrap{max-width:1880px;margin:0 auto;padding-block:20px 56px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;padding-bottom:14px}
+h1{font-size:24px;line-height:1.1;font-weight:800;font-stretch:112%;letter-spacing:-.02em;margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:0 4px}
+.tabs a{flex:none}
+.scroll{overflow-x:auto}
+.tabs a{text-decoration:none;color:var(--muted);padding:6px 10px 5px;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs a span{font-variant-numeric:tabular-nums;margin-left:4px;opacity:.8}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--red);font-weight:600}
+.helpbtn{margin-left:auto;background:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--muted);cursor:pointer}
+.helpbtn:hover{color:var(--ink);border-color:var(--muted)}
+#help{position:fixed;inset:auto;top:64px;right:max(4vw,16px);margin:0;width:min(380px,calc(100vw - 32px));background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:14px 16px;box-shadow:0 8px 28px rgb(0 0 0 / .18);font-size:14px}
+#help p{margin:0 0 8px}
+#help p:last-child{margin:0}
+#help b{font-weight:600}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 420px}
+.chip{font-size:13px;background:none;border:1px solid var(--line);border-radius:999px;padding:4px 11px;cursor:pointer;white-space:nowrap}
+.chip span{color:var(--muted);margin-left:5px;font-variant-numeric:tabular-nums}
+.chip:hover{border-color:var(--muted)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[aria-pressed=true] span{color:inherit;opacity:.7}
+input[type=search]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 12px;width:min(260px,100%)}
+input[type=search]:focus{outline:2px solid var(--ink);outline-offset:-1px}
+.mini{display:flex;align-items:center;gap:2px;font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mini button,.pager button,.nav button{background:none;border:1px solid transparent;border-radius:6px;min-width:34px;height:34px;cursor:pointer;font-variant-numeric:tabular-nums}
+.mini button:hover:not(:disabled),.pager button:hover:not(:disabled),.nav button:hover:not(:disabled){border-color:var(--line)}
+button:disabled{opacity:.35;cursor:default}
+.sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));gap:22px 16px}
+.card{display:block;text-decoration:none;border-radius:10px}
+.card:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.thumb{aspect-ratio:1;background:var(--tile);border-radius:10px;display:grid;place-items:center;overflow:hidden;transition:background .15s}
+.thumb img{width:88%;height:88%;object-fit:contain;transition:transform .2s}
+.card:hover .thumb{background:var(--tile2)}
+.card:hover .thumb img{transform:scale(1.04)}
+.thumb .none{color:var(--muted);font-size:13px}
+.name{margin:8px 2px 0;font-size:15px;line-height:1.35;font-weight:500}
+.name .n{color:var(--muted);font-variant-numeric:tabular-nums}
+.csv .name{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.small{margin:2px 2px 0;font-size:13px;color:var(--muted)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--muted)}
+.dot.pass{background:var(--pass)}.dot.fails{background:var(--fail)}.dot.heldout{background:var(--held)}.dot.base{background:var(--red)}
+.pager{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;margin-top:32px}
+.pager button[aria-current=page]{background:var(--ink);color:var(--bg)}
+.pager .gap{color:var(--muted);padding:0 4px}
+.empty{color:var(--muted);padding:48px 0}
+.dbar{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px 24px;margin:4px 0 22px}
+.dhead{flex:1 1 360px}
+.back{display:inline-block;font-size:13px;color:var(--muted);text-decoration:none;margin-bottom:6px}
+.back:hover{color:var(--ink)}
+h2{font-size:clamp(22px,2.4vw,30px);line-height:1.15;font-weight:700;letter-spacing:-.015em;margin:0}
+h2 .n{color:var(--muted);font-weight:500}
+.meta{color:var(--muted);font-size:14px;margin:4px 0 0}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding-top:22px}
+.look{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.look button{background:none;border:0;padding:6px 13px;font-size:13px;cursor:pointer}
+.look button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.nav{display:flex;align-items:center;gap:2px;font-size:13px;color:var(--muted);white-space:nowrap}
+.nav button{font-size:13px;padding:0 10px;color:var(--ink)}
+.groups{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:30px 16px}
+.group{grid-column:span var(--span,1);display:grid;grid-template-columns:subgrid;row-gap:22px;align-content:start}
+.glabel{grid-column:1/-1;font-size:13px;font-weight:600;color:var(--muted);margin:0 0 -12px}
+.view{position:relative;aspect-ratio:1;background:var(--tile);border-radius:10px;touch-action:pan-y;cursor:grab}
+.view:active{cursor:grabbing}
+.view.none{display:grid;place-items:center;color:var(--muted);font-size:13px;cursor:default}
+.view .wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
+.zoom{position:absolute;top:6px;right:6px;z-index:6;width:32px;height:32px;border:0;border-radius:6px;background:color-mix(in srgb,var(--bg) 75%,transparent);cursor:pointer;opacity:0;transition:opacity .15s}
+.view:hover .zoom,.zoom:focus-visible{opacity:1}
+@media(hover:none){.zoom{opacity:.8}}
+body.zoomed .zoom{display:none}
+.mk h3{font-size:15px;font-weight:600;margin:8px 2px 0}
+.tag{font-size:13px;color:var(--muted);margin:1px 2px 0}
+details{font-size:13px;margin:4px 2px 0}
+summary{cursor:pointer;color:var(--muted);width:max-content}
+summary:hover{color:var(--ink)}
+pre{background:var(--tile);border-radius:8px;padding:10px;margin:6px 0 0;max-height:300px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.notes{color:var(--muted);margin:6px 0 0}
+.detail{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+.detail .view{touch-action:none;max-height:78vh;aspect-ratio:auto;height:min(78vh,62vw)}
+.facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 18px;margin:0 0 16px;font-size:14px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0}
+.detail pre{max-height:52vh}
+.modal{position:fixed;inset:0;z-index:4;background:color-mix(in srgb,var(--bg) 94%,transparent);display:grid;place-items:center;padding:20px max(4vw,16px)}
+.mbox{width:min(1200px,100%);height:min(880px,calc(100vh - 40px));display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.mhead b{font-size:17px}
+.mhead span{color:var(--muted);font-size:14px;margin-left:8px}
+.mclose{width:40px;height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;flex:none}
+.modal .view{aspect-ratio:auto;height:100%;touch-action:none}
+.ptable-wrap{overflow-x:auto}
+.ptable{width:100%;border-collapse:collapse;font-size:14px}
+.ptable th{text-align:left;font-weight:600;font-size:13px;color:var(--muted);padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ptable td{padding:7px 10px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);vertical-align:top}
+.ptable tbody tr{cursor:pointer}
+.ptable tbody tr:hover{background:var(--tile)}
+.ptable .num{color:var(--muted);font-variant-numeric:tabular-nums;text-align:right;width:1%}
+.ptable .nw{white-space:nowrap}
+.ptable .dim{color:var(--muted);font-size:13px}
+.ptable a{text-decoration:none}
+.ptable a:hover{text-decoration:underline}
+.ptable a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.ptable td:nth-child(2){min-width:15em}
+.ptable .pm{display:none;color:var(--muted);font-size:13px}
+.full{color:var(--muted)}
+.pblock{margin:10px 0 0;font-size:14px;max-width:1240px}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:0 28px}
+@media(min-width:1000px){.pgrid{grid-template-columns:minmax(0,1fr) minmax(220px,320px)}.pgrid .pf{margin-top:34px;align-content:start}}
+.pblock>summary{font-size:13px}
+.pblock .small{margin:8px 0 6px}
+.ask{background:var(--tile);border-radius:8px;padding:10px 12px}
+.ask pre{background:none;padding:0;margin:0;max-height:none;font-size:13px}
+.hint{margin:8px 0;padding:6px 0 6px 10px;border-left:2px solid var(--held)}
+.hint .hl{display:block;font-size:12px;color:var(--held);margin-bottom:2px}
+.pf,.gfacts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:10px 0 0;font-size:13px}
+.pf dt,.gfacts dt{color:var(--muted)}
+.pf dd,.gfacts dd{margin:0;overflow-wrap:anywhere}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;border:1px solid color-mix(in srgb,var(--ink) 20%,transparent)}
+.cols span{white-space:nowrap;margin-right:10px}
+.orig{margin:6px 2px 0;font-size:13px;background:none;border:1px solid var(--line);border-radius:999px;padding:4px 11px;cursor:pointer}
+.orig:hover{border-color:var(--muted)}
+.orig[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#mfacts{grid-row:2;font-size:13px;color:var(--muted);margin:0}
+#mview{grid-row:3}
+#mfacts .cols{color:var(--ink)}
+.mhead .orig{margin:0 10px 0 auto}
+.csvsum{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:13px;color:var(--muted);margin:0 0 16px}
+.csvsum b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.mk.kept .view{outline:2px solid var(--pass);outline-offset:2px}
+.mk .probs{margin:4px 2px 0;padding-left:16px;font-size:13px;color:var(--muted)}
+.mk .probs li{margin:1px 0}
+.pairtag{color:var(--ink);font-weight:600}
+.sel{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.sel select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:260px}
+.sel select:focus{outline:2px solid var(--ink);outline-offset:-1px}
+.thumb .none{text-align:center;padding:0 10px}
+.exp{display:grid;gap:44px;margin-top:6px}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.xsec h2{font-size:20px;margin:0 0 2px}
+.xsec h3{font-size:15px;font-weight:600;margin:22px 0 2px}
+.xsec>p,.xsub{color:var(--muted);font-size:14px;margin:0 0 12px;max-width:80ch}
+.xrows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:16px}
+.xrow{border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px}
+.xrow>b{display:block;font-size:15px;font-weight:600}
+.xrow>.xm{color:var(--muted);font-size:13px;margin:0 0 8px}
+.x3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.xi{display:grid;place-items:center;aspect-ratio:1;width:100%;background:var(--tile);border:0;border-radius:8px;padding:0;cursor:pointer;overflow:hidden}
+.xi:hover{background:var(--tile2)}
+.xi:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.xi img{width:90%;height:90%;object-fit:contain}
+.xi.pic img{width:100%;height:100%;object-fit:cover}
+.xi.none{cursor:default;color:var(--muted);font-size:12px;text-align:center;padding:6px}
+.xc{font-size:12px;line-height:1.35;color:var(--muted);margin:4px 1px 0}
+.xc b{color:var(--ink);font-weight:600}
+.win{color:var(--pass)}
+.reason b{color:var(--ink);font-weight:600}
+.reason{font-size:13px;color:var(--muted);margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.xrow details{margin:6px 0 0}
+.xrow details p{margin:4px 0 0;color:var(--muted)}
+.stable{border-collapse:collapse;font-size:13px;margin:0 0 14px}
+.stable th{text-align:left;font-weight:600;color:var(--muted);padding:4px 14px 4px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+.stable td{padding:4px 14px 4px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pgrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:16px}
+#mimg{grid-row:3;max-width:100%;max-height:100%;object-fit:contain;justify-self:center;border-radius:8px}
+@media(max-width:700px){.ptable td:nth-child(2){min-width:0}.ptable .w{display:none}.ptable .pm{display:block}}
+@media(max-width:820px){.detail{grid-template-columns:minmax(0,1fr)}.detail .view{height:auto;aspect-ratio:1}}
+@media(max-width:600px){.tabs{order:3;flex-basis:100%}.tabs a{padding:6px 7px 5px}input[type=search]{width:100%}.ctl{padding-top:0}.grid{gap:18px 12px}.name{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.thumb img,.thumb{transition:none}.card:hover .thumb img{transform:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<span id="ref"></span>
+<div class="wrap">
+  <header class="top">
+    <h1>Item gallery</h1>
+    <nav class="tabs" aria-label="Sets"><a id="tab-probe" href="#probe">Probe set<span id="n-probe"></span></a><a id="tab-csv" href="#csv">CSV items<span id="n-csv"></span></a><a id="tab-prompts" href="#prompts">Prompts<span id="n-prompts"></span></a><a id="tab-ext" href="#ext">Downloaded<span id="n-ext"></span></a><a id="tab-experiments" href="#experiments">Experiments</a></nav>
+    <button class="helpbtn" popovertarget="help">How to read</button>
+  </header>
+  <div id="help" popover>
+    <p><b>Commands</b> are the shapes a model writes, one per part. The 3D views draw them.</p>
+    <p><b>Grid</b> is 16, 24 or 32 blocks a side, set by the item's size. Every maker gets the same grid for a prompt.</p>
+    <p><b>Blocks</b> are exactly what the commands build, and checks use them. <b>Low-poly</b> draws each command as one clean shape sized to the same blocks, for looks (TRELLIS rows have no commands and keep a skin over their blocks).</p>
+    <p><b>Baseline</b> is Inkling 2 Mini before training, the model we train.</p>
+    <p><b>TRELLIS</b> is a text-to-3D model. Code turns its mesh into blocks, so it has no commands.</p>
+  </div>
+
+  <main id="listView">
+    <div class="tools" id="tools">
+      <label class="sel" id="typeWrap"><span id="typeLabel">Type</span> <select id="type"></select></label>
+      <label class="sel" id="showWrap">Model <select id="show"></select></label>
+      <label class="sel" id="modelWrap">Model <select id="model"></select></label>
+      <div class="chips" id="chips"></div>
+      <input type="search" id="q" placeholder="Search" aria-label="Search">
+      <div class="look" role="group" aria-label="Pictures"><button id="list-poly" aria-pressed="true">Low-poly</button><button id="list-blocks" aria-pressed="false">Blocks</button></div>
+      <div class="mini" id="mini"></div>
+    </div>
+    <p class="sub" id="sub"></p>
+    <div class="csvsum" id="csvsum" hidden></div>
+    <div class="grid" id="grid"><p class="empty">Loading…</p></div>
+    <div class="ptable-wrap" id="table" hidden></div>
+    <div class="exp" id="exp" hidden></div>
+    <nav class="pager" id="pager" aria-label="Pages"></nav>
+  </main>
+
+  <main id="detailView" hidden>
+    <div class="dbar">
+      <div class="dhead"><a class="back" id="back" href="#probe">← Back to the list</a><h2 id="dtitle"></h2><p class="meta" id="dmeta"></p><div id="pinfo"></div></div>
+      <div class="ctl">
+        <div class="look" role="group" aria-label="Look"><button id="look-poly" aria-pressed="true">Low-poly</button><button id="look-blocks" aria-pressed="false">Blocks</button></div>
+        <div class="nav"><button id="prev" aria-label="Previous">‹ Prev</button><button id="next" aria-label="Next">Next ›</button></div>
+      </div>
+    </div>
+    <div id="dbody"></div>
+  </main>
+</div>
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mtitle">
+  <div class="mbox">
+    <div class="mhead"><div><b id="mtitle"></b><span id="msub"></span></div><button class="orig" id="morig" type="button" aria-pressed="false" hidden>Original mesh</button><button class="mclose" id="mclose" aria-label="Close">✕</button></div>
+    <p id="mfacts" hidden></p>
+    <div class="view" id="mview"></div>
+    <img id="mimg" alt="" hidden>
+  </div>
+</div>
+<script src="manifest.js"></script>
+<script type="module">
+{
+const DATA = window.MANIFEST;
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => n.toLocaleString("en-US");
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const cap = (s) => s[0].toUpperCase() + s.slice(1).replaceAll("_", " ");
+const STATUS = { pass: "Passes checker", fails: "Fails checker", heldout: "Held-out noun" };
+// every maker listed plainly, in this order (makers not named here follow at the end)
+const ORDER = ["Mistral Large 4", "Muse Spark 1.3", "GPT-6 Sol", "GPT-6 Luna", "Qwen4-Max", "Qwen3.8-27B", "GLM-5.4", "DeepSeek-V4-Pro",
+  "Inkling 2 Mini", "Inkling 2 Small", "Claude Opus", "Claude Sonnet", "Claude Haiku", "TRELLIS (3D generator)"];
+const rank = (label) => { const i = ORDER.indexOf(label); return i < 0 ? ORDER.length : i; };
+const MAKER_LABELS = DATA.makers.map(([m]) => m).sort((a, b) => rank(a) - rank(b));
+const BASE = "Inkling 2 Mini";
+const SUB = {
+  probe: "Each card shows Inkling 2 Mini before training. Open one to compare every maker.",
+  csv: "The CSV prompts rebuilt: each card shows the kept item and its Claude Opus score (1 to 5). Open one to see the old item and every candidate.",
+  prompts: "Every probe prompt. Click a row to compare the makers' items.",
+  ext: "Public datasets we downloaded (allowed licences only, see runs/scrape/02-datasets/datasets.jsonl): items converted to item.v1 by S17 as cards above, their prompt lists below (BlendNet instructions + scraped real prompts). Source and licence on every row.",
+};
+const TABS = ["probe", "csv", "prompts", "ext", "experiments"];
+const tabs = Object.fromEntries(TABS.map((t) => [t, { filter: "all", q: "", page: 1, scroll: 0 }]));
+const slug = (label) => label.toLowerCase().replace(/\(.*\)/, "").replace(/[^a-z0-9]+/g, "");
+const MAKERS = DATA.makers.map(([label, group]) => ({ label, group, key: slug(label) }));
+const BASE_KEY = slug(BASE);
+tabs.probe.maker = BASE_KEY;
+const makerOf = (key) => MAKERS.find((m) => m.key === key) || MAKERS.find((m) => m.key === BASE_KEY);
+const src = (tab) => (tab === "csv" ? DATA.csv : tab === "ext" ? DATA.ext : DATA.probe);
+const keyOf = (tab) => (tab === "ext" ? "source" : "cat");
+tabs.csv.show = "kept";
+const CSV_FILTERS = [["all", "All", () => true], ["s5", "Rebuilt score 5", (r) => r.ks === 5], ["s4", "Rebuilt score 4", (r) => r.ks === 4],
+  ["s3", "Rebuilt score 3", (r) => r.ks === 3], ["usable", "Old item was usable", (r) => r.usable], ["unusable", "Old item was unusable", (r) => !r.usable],
+  ["mistral", "Kept from Mistral", (r) => r.km === "mistral"], ["muse", "Kept from Muse", (r) => r.km === "muse"],
+  ["luna", "Kept from Luna", (r) => r.km === "luna"], ["fix", "Kept from the fix pass", (r) => r.fix],
+  ["mini", "Has Inkling Mini item", (r) => r.mini]];
+// the CSV list's model picker: which item each card shows. kept, old and mini have their own record fields;
+// the rest come from r.t[key] = [picture hash, score, extra] (extra: the fix's label, or the rebuild's one-shot number)
+const CSV_SHOW = [["kept", "CSV rebuild, kept (Opus pick)"], ["old", "Old CSV item (from your CSV)"],
+  ["m1", "Mistral Large 4, try 1"], ["m2", "Mistral Large 4, try 2"], ["m3", "Mistral Large 4, try 3"], ["m4", "Mistral Large 4, try 4"],
+  ["muse", "Muse Spark 1.3, one try"], ["luna", "GPT-6 Luna, one try"], ["fix", "Fixed after review"],
+  ["o1", "Inkling Mini one-shot 1"], ["o2", "Inkling Mini one-shot 2"], ["rb", "Inkling Mini rebuilt after Sol review"],
+  ["mini", "Inkling Mini, kept version"], ["tr", "TRELLIS (comparison)"]];
+const showLabel = (key) => (CSV_SHOW.find(([k]) => k === key) || CSV_SHOW[0])[1];
+const csvThumb = (r, key) => key === "kept" ? r.kthumb : key === "old" ? r.old?.thumb : key === "mini" ? r.mthumb
+  : r.t?.[key] ? r.t[key][0] + ".png" : null;
+const csvTest = (key) => (CSV_FILTERS.find(([k]) => k === key) || CSV_FILTERS[0])[2];
+const words = (list) => list.map(cap).join(", ");
+let cur = "probe", view = "list", per = 30, cols = 5;
+
+// ---- lists and paging
+function filtered(tab) {
+  const st = tabs[tab], q = st.q.trim().toLowerCase(), key = keyOf(tab);
+  const hay = (r) => (tab === "csv" ? r.text : `${r.text} ${r.id} ${(r.terrains || []).join(" ")} ${r.tgroup || ""}`.replaceAll("_", " ")).toLowerCase();
+  const ok = tab === "csv" ? csvTest(st.filter) : (r) => st.filter === "all" || r[key] === st.filter;
+  return src(tab).filter((r) => ok(r) && (!q || hay(r).includes(q)));
+}
+function chipDefs(tab) {
+  if (tab === "csv") return CSV_FILTERS.map(([k, label, test]) => [k, label, DATA.csv.filter(test).length]);
+  const key = keyOf(tab), counts = {};
+  for (const r of src(tab)) counts[r[key]] = (counts[r[key]] || 0) + 1;
+  const names = tab === "csv" ? ["pass", "fails", "heldout"] : Object.keys(counts).sort();
+  return [["all", "All", src(tab).length], ...names.map((n) => [n, STATUS[n] || cap(n), counts[n] || 0])];
+}
+function listHash(tab) {
+  const st = tabs[tab], m = tab === "probe" && st.maker !== BASE_KEY ? `-m=${st.maker}` : tab === "csv" && st.show !== "kept" ? `-s=${st.show}` : "";
+  return st.filter === "all" && st.page === 1 && !m ? `#${tab}` : `#${tab}-${st.filter}-${st.page}${m}`;
+}
+function measure() {
+  const W = $("grid").clientWidth || document.documentElement.clientWidth - 32;
+  const min = W < 600 ? 140 : Math.min(250, Math.max(180, W / 10));
+  cols = Math.max(2, Math.floor((W + 16) / (min + 16)));
+  per = cols * Math.ceil(30 / cols);
+}
+function pagerHtml(p, pages) {
+  const nums = [...new Set([1, 2, pages - 1, pages, p - 1, p, p + 1].filter((n) => n >= 1 && n <= pages))].sort((a, b) => a - b);
+  let html = `<button data-go="${p - 1}" ${p <= 1 ? "disabled" : ""} aria-label="Previous page">‹</button>`;
+  nums.forEach((n, i) => {
+    if (i && n - nums[i - 1] > 1) html += `<span class="gap">…</span>`;
+    html += `<button data-go="${n}" ${n === p ? 'aria-current="page"' : ""}>${n}</button>`;
+  });
+  return html + `<button data-go="${p + 1}" ${p >= pages ? "disabled" : ""} aria-label="Next page">›</button>`;
+}
+function shownItem(r) {
+  const label = makerOf(tabs.probe.maker).label;
+  return r.items.find((i) => i.maker === label);
+}
+function probeCard(r) {
+  const it = shownItem(r);
+  const img = it?.thumb ? `<img src="${pic(it.thumb)}" alt="" loading="lazy" decoding="async" width="384" height="384">` : `<span class="none">No item from this maker</span>`;
+  return `<a class="card" href="#p-${r.n}" draggable="false"><div class="thumb"${it?.file ? ` data-file="${esc(it.file)}"` : ""}>${img}</div><p class="name"><span class="n">${r.n}.</span> ${esc(r.text)}</p></a>`;
+}
+function typeOptions(tab) {
+  return chipDefs(tab).map(([k, label, n]) => `<option value="${k}" ${k === tabs[tab].filter ? "selected" : ""}>${esc(label)} (${fmt(n)})</option>`).join("");
+}
+function modelOptions() {
+  return MAKER_LABELS.map((label) => MAKERS.find((m) => m.label === label)).map((m) =>
+    `<option value="${m.key}" ${m.key === tabs.probe.maker ? "selected" : ""}>${esc(m.label)}${m.key === BASE_KEY ? ", baseline" : ""}</option>`).join("");
+}
+function showOptions() {
+  return CSV_SHOW.map(([k, label]) => `<option value="${k}" ${k === tabs.csv.show ? "selected" : ""}>${esc(label)} (${fmt(DATA.csv.filter((r) => csvThumb(r, k)).length)})</option>`).join("");
+}
+function csvCard(r) {
+  const show = tabs.csv.show, old = show === "old", mini = show === "mini", kept = show === "kept";
+  const thumb = csvThumb(r, show), t = r.t?.[show];
+  const img = thumb ? `<img src="${pic(thumb)}" alt="" loading="lazy" decoding="async" width="240" height="240">`
+    : `<span class="none">${old ? "Old item could not be drawn" : mini ? "No Inkling Mini item yet" : kept ? "No kept item" : "No item from this model"}</span>`;
+  const dot = (s) => s == null ? "" : `<span class="dot ${s >= 5 ? "pass" : s <= 3 ? "heldout" : ""}"></span>`;
+  const line = old ? (r.usable ? `<span class="dot pass"></span>Old item, usable` : `<span class="dot fails"></span>Old item unusable`)
+    : mini ? (r.mini ? `Inkling Mini ${esc(r.mlab)}, Sol score ${r.ms ?? "none"}` : `No Inkling Mini item yet`)
+    : kept ? `${dot(r.ks)}${esc(r.kl)}, Opus ${r.ks}`
+    : !t ? `No item from ${esc(showLabel(show))}`
+    : show === "tr" ? `TRELLIS, blocks only, no score`
+    : show === "rb" ? `Inkling Mini rebuilt after Sol review (from one-shot ${t[2]})`
+    : show === "o1" || show === "o2" ? `${esc(showLabel(show))}, Sol score ${t[1] ?? "none"}`
+    : `${dot(t[1])}${esc(show === "fix" ? t[2] : showLabel(show))}, Opus ${t[1] ?? "none"}`;
+  const file = thumb && listFile(r, show);
+  return `<a class="card csv" href="#c-${r.id}" title="${esc(r.text)}" draggable="false"><div class="thumb"${file ? ` data-file="${esc(file)}"` : ""}>${img}</div><p class="name">${esc(r.text)}</p><p class="small">${line}</p></a>`;
+}
+function listFile(r, show) {  // the 3D data file behind a CSV list picture (names as build.py writes them)
+  const t = r.t?.[show];
+  if (show === "kept") return r.kfile;
+  if (show === "old") return r.old?.file;
+  if (show === "mini") {
+    const pick = Object.entries(r.t || {}).find(([k, v]) => ["rb", "o1", "o2"].includes(k) && r.mthumb === v[0] + ".png");
+    return pick ? listFile(r, pick[0]) : null;
+  }
+  if (!t) return null;
+  if (show === "o1" || show === "o2") return `km-${r.id}-${show[1]}-1`;
+  if (show === "rb") return `km-${r.id}-${t[2]}-2`;
+  if (show === "tr") return `kt-${r.id}`;
+  return show === "fix" ? null : `k-${r.id}-${show}`;
+}
+function csvSummary() {
+  const S = DATA.csvSummary;
+  if (!S || !S.prompts) return "";
+  const m = S.by_maker || {}, mi = m.mistral || { all: 0, vibe: 0, api: 0 };
+  return [`<span><b>${fmt(S.prompts)}</b> prompts</span>`,
+    `<span>Old items <b>${fmt(S.usable)}</b> usable, <b>${fmt(S.prompts - S.usable)}</b> unusable</span>`,
+    `<span>Rebuilt kept <b>${fmt(S.kept)}</b>: ${Object.entries(S.scores).sort((x, y) => y[0] - x[0]).map(([k, v]) => `score ${k} <b>${fmt(v)}</b>`).join(", ")}</span>`,
+    `<span>Kept by maker: Mistral <b>${fmt(mi.all)}</b> (Vibe ${fmt(mi.vibe)}, API ${fmt(mi.api)}), Muse <b>${fmt(m.muse?.all || 0)}</b>, Luna <b>${fmt(m.luna?.all || 0)}</b>, <b>${fmt(S.fix)}</b> from the fix pass</span>`,
+    `<span>Pairs <b>${fmt(S.pairs)}</b>, <b>${fmt(S.clear)}</b> clear</span>`,
+    `<span>Inkling 2 Mini so far <b>${fmt(S.mini || 0)}</b> prompts</span>`].join("");
+}
+function promptRow(r) {
+  const flags = [r.air && "airborne", r.hint && "hint"].filter(Boolean).join(", ");
+  const meta = `${cap(r.cat)}, grid ${r.grid}, ${r.items.length} of ${DATA.makers.length} makers`;
+  return `<tr data-n="${r.n}"><td class="num">${r.n}</td><td><a href="#p-${r.n}">${esc(r.text)}</a><span class="pm">${esc(meta)}</span></td>`
+    + `<td class="w nw">${esc(cap(r.cat))}</td><td class="w num">${r.grid}</td><td class="w dim nw">${flags}</td>`
+    + `<td class="w dim">${esc(words(r.terrains || []))}</td><td class="w num nw">${r.items.length}<span class="full"> of ${DATA.makers.length}</span></td></tr>`;
+}
+function extCard(r) {
+  const thumb = r.item && r.item.thumb
+    ? `<div class="thumb" data-file="${esc(r.item.file)}">${pic(r.item.thumb)}</div>`
+    : r.pic ? `<div class="thumb"><img src="thumbs/${esc(r.pic)}" alt=""></div>` : "";
+  return `<div class="card csv">${thumb}<p class="name">${esc(r.text)}</p><p class="small">${esc(r.source || "")}${r.license ? " · " + esc(r.license) : ""}</p></div>`;
+}
+function renderExtPrompts(st) {
+  const q = st.q.trim().toLowerCase(), all = DATA.extPrompts || [];
+  const rows = all.filter((r) => !q || r.text.toLowerCase().includes(q) || (r.source || "").toLowerCase().includes(q)).slice(0, 500);
+  $("table").innerHTML = `<p class="sub">${fmt(all.length)} downloaded prompts (showing ${fmt(rows.length)}; use search to filter)</p>` + (rows.length
+    ? `<table class="ptable"><thead><tr><th class="num">#</th><th>Prompt</th><th class="w">Source</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td class="num">${i + 1}</td><td>${esc(r.text)}</td><td class="nw">${esc(r.source || "")}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="empty">Nothing matches. Clear the search.</p>`);
+}
+function renderTable(list) {
+  $("mini").innerHTML = `<span>${fmt(list.length)} of ${fmt(DATA.probe.length)} prompts</span>`;
+  $("pager").innerHTML = "";
+  $("table").innerHTML = list.length
+    ? `<table class="ptable"><thead><tr><th class="num">#</th><th>Prompt</th><th class="w">Category</th><th class="w num">Grid</th><th class="w">Flags</th><th class="w">Terrains</th><th class="w num">Makers with an item</th></tr></thead><tbody>${list.map(promptRow).join("")}</tbody></table>`
+    : `<p class="empty">Nothing matches. Clear the search or pick another filter.</p>`;
+}
+function renderList() {
+  stopLive();
+  const exp = cur === "experiments";
+  $("tools").hidden = $("sub").hidden = exp;
+  $("exp").hidden = !exp;
+  $("grid").hidden = cur !== "probe" && cur !== "csv" && cur !== "ext";
+  $("table").hidden = cur !== "prompts" && cur !== "ext";
+  if (exp) { $("pager").innerHTML = ""; renderExp(); history.replaceState(null, "", "#experiments"); return setTabs(); }
+  const st = tabs[cur], list = filtered(cur), pages = Math.max(1, Math.ceil(list.length / per));
+  st.page = Math.min(Math.max(1, st.page), pages);
+  $("modelWrap").hidden = cur !== "probe";
+  $("showWrap").hidden = cur !== "csv";
+  $("chips").hidden = true;
+  $("typeLabel").textContent = cur === "csv" ? "Filter" : "Type";
+  $("type").innerHTML = typeOptions(cur);
+  if (cur === "csv") $("show").innerHTML = showOptions();
+  $("csvsum").hidden = cur !== "csv";
+  if (cur === "csv") $("csvsum").innerHTML = csvSummary();
+  if (cur === "probe") $("model").innerHTML = modelOptions();
+  if ($("q").value !== st.q) $("q").value = st.q;
+  $("q").placeholder = "Search prompts";
+  $("sub").textContent = SUB[cur];
+  if (cur === "csv" && st.show === "mini") $("sub").textContent = "Each card shows Inkling Mini's kept version: the rebuild after GPT-6 Sol's review, else the one-shot Sol picked (scores 1 to 5). Still filling in. Open a card to compare.";
+  if (cur === "csv" && st.show === "old") $("sub").textContent = "Each card shows the old item from the CSV, as it was before the rebuild. Open one to see it next to the kept item and every candidate.";
+  if (cur === "csv" && !["kept", "old", "mini"].includes(st.show)) {
+    const have = list.filter((r) => r.t?.[st.show]).length, what = st.show === "tr"
+      ? "TRELLIS's item, a text-to-3D mesh turned into blocks (comparison only, not training rows)"
+      : `the ${showLabel(st.show)} item${st.show === "fix" ? " (revised in the fix pass; the card names the model)" : ""}`;
+    $("sub").textContent = `Each card shows ${what}: ${fmt(have)} of these ${fmt(list.length)} prompts have one. Open a card to compare every try.`;
+  }
+  if (cur === "probe") {
+    const m = makerOf(st.maker), have = list.filter((r) => r.items.some((i) => i.maker === m.label)).length;
+    $("sub").textContent = `Each card shows ${m.label}'s item${m.key === BASE_KEY ? " before training (the baseline)" : ""}: ${fmt(have)} of these ${fmt(list.length)} prompts have one. Open a card to compare every maker.`;
+  }
+  if (cur === "ext") {
+    const first = (st.page - 1) * per, page = list.slice(first, first + per);
+    $("mini").innerHTML = list.length ? `<span>${fmt(first + 1)}–${fmt(first + page.length)} of ${fmt(list.length)} items</span>` : "";
+    $("grid").style.setProperty("--cols", cols);
+    $("grid").innerHTML = page.length ? page.map(extCard).join("")
+      : `<p class="empty">No converted items yet — run S17 (worlds/data/convert_external.py) to turn the downloaded scenes into item.v1. The prompt lists below are already here.</p>`;
+    $("pager").innerHTML = pages > 1 ? pagerHtml(st.page, pages) : "";
+    renderExtPrompts(st);
+    history.replaceState(null, "", listHash(cur));
+    return setTabs();
+  }
+  if (cur === "prompts") { st.page = 1; renderTable(list); history.replaceState(null, "", listHash(cur)); return setTabs(); }
+  const first = (st.page - 1) * per, page = list.slice(first, first + per);
+  $("mini").innerHTML = list.length ? `<button data-go="${st.page - 1}" ${st.page <= 1 ? "disabled" : ""} aria-label="Previous page">‹</button><span>${fmt(first + 1)}–${fmt(first + page.length)} of ${fmt(list.length)}</span><button data-go="${st.page + 1}" ${st.page >= pages ? "disabled" : ""} aria-label="Next page">›</button>` : "";
+  $("grid").style.setProperty("--cols", cols);
+  $("grid").innerHTML = page.length ? page.map(cur === "probe" ? probeCard : csvCard).join("") : `<p class="empty">Nothing matches. Clear the search or pick another filter.</p>`;
+  $("pager").innerHTML = pages > 1 ? pagerHtml(st.page, pages) : "";
+  history.replaceState(null, "", listHash(cur));
+  setTabs();
+}
+function setTabs() {
+  for (const t of TABS) {
+    $(`tab-${t}`).href = listHash(t);
+    $(`tab-${t}`).toggleAttribute("aria-current", t === cur);
+    if (t === cur) $(`tab-${t}`).setAttribute("aria-current", "page");
+  }
+}
+
+// ---- routing: #probe, #probe-animals-2, #csv-fails-3, #p-12 (compare), #c-345 (one CSV item)
+function route() {
+  stopLive();
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (view === "list") tabs[cur].scroll = window.scrollY;
+  let m = h.match(/^p-(\d+)$/);
+  if (m && DATA.probe[+m[1] - 1]) return showCompare(+m[1]);
+  m = h.match(/^c-(\d+)$/);
+  if (m && DATA.csv.some((r) => r.id === +m[1])) return showCsv(+m[1]);
+  m = h.match(/^(probe|csv|prompts|ext|experiments)(?:-([a-z0-9_]+))?(?:-(\d+))?(?:-m=([a-z0-9]+))?(?:-s=([a-z0-9]+))?$/);
+  if (m) {
+    const back = !m[2] && !m[3] && !m[4] && !m[5] && view !== "list" && m[1] === cur;
+    cur = m[1];
+    if (!back && cur !== "experiments") {
+      const ok = chipDefs(cur).some(([k]) => k === m[2]);
+      Object.assign(tabs[cur], { filter: ok ? m[2] : "all", page: +m[3] || 1 });
+      if (cur === "probe") tabs.probe.maker = MAKERS.some((x) => x.key === m[4]) ? m[4] : BASE_KEY;
+      if (cur === "csv") tabs.csv.show = CSV_SHOW.some(([k]) => k === m[5]) ? m[5] : "kept";
+    }
+  }
+  showList();
+}
+function showList() {
+  leaveDetail();
+  view = "list";
+  $("listView").hidden = false;
+  $("detailView").hidden = true;
+  document.title = "Item gallery";
+  measure();
+  renderList();
+  window.scrollTo(0, tabs[cur].scroll || 0);
+}
+function setList(changes) {
+  Object.assign(tabs[cur], changes, { scroll: 0 });
+  renderList();
+}
+document.addEventListener("click", (e) => {
+  const chip = e.target.closest("[data-filter]"), go = e.target.closest("[data-go]");
+  if (chip) setList({ filter: chip.dataset.filter, page: 1 });
+  const row = e.target.closest(".ptable tbody tr");
+  if (row && !e.target.closest("a")) location.hash = `#p-${row.dataset.n}`;
+  if (go && !go.disabled) { setList({ page: +go.dataset.go }); if (go.closest("#pager")) window.scrollTo(0, 0); }
+});
+$("type").addEventListener("change", (e) => setList({ filter: e.target.value, page: 1 }));
+$("model").addEventListener("change", (e) => setList({ maker: e.target.value }));
+$("show").addEventListener("change", (e) => setList({ show: e.target.value }));
+let typing;
+$("q").addEventListener("input", (e) => { clearTimeout(typing); typing = setTimeout(() => setList({ q: e.target.value, page: 1 }), 160); });
+let lastCols = 0;
+new ResizeObserver(() => {
+  if (view !== "list") return layoutGroups();
+  const st = tabs[cur], first = (st.page - 1) * per;
+  measure();
+  if (cols === lastCols) return;
+  lastCols = cols;
+  st.page = Math.floor(first / per) + 1;
+  renderList();
+}).observe(document.body);
+
+// ---- detail views
+let look = "poly", neighbours = [], here = 0;
+try { if (localStorage.getItem("look") === "blocks") look = "blocks"; } catch {}
+const pic = (name) => "thumbs/" + esc(look === "blocks" ? String(name).replace(/\.png$/, ".b.png") : name);
+function setDetail(title, meta, ids, id) {
+  view = "detail";
+  $("listView").hidden = true;
+  $("detailView").hidden = false;
+  $("back").href = listHash(cur);
+  $("back").textContent = cur === "csv" ? "← All CSV items" : cur === "prompts" ? "← Prompts table" : "← All prompts";
+  $("pinfo").innerHTML = "";
+  $("dtitle").innerHTML = title;
+  $("dmeta").textContent = meta;
+  neighbours = ids.includes(id) ? ids : [];
+  here = neighbours.indexOf(id);
+  $("prev").disabled = here <= 0;
+  $("next").disabled = here < 0 || here >= neighbours.length - 1;
+  setTabs();
+  window.scrollTo(0, 0);
+}
+function step(d) {
+  const to = neighbours[here + d];
+  if (to !== undefined) location.replace(cur === "csv" ? `#c-${to}` : `#p-${to}`);
+}
+$("prev").addEventListener("click", () => step(-1));
+$("next").addEventListener("click", () => step(1));
+function itemText(item) {
+  const { commands = [], ...rest } = item;
+  return `${JSON.stringify(rest).slice(0, -1)},"commands":[\n${commands.map((c) => "  " + JSON.stringify(c)).join(",\n")}\n]}`;
+}
+function showCompare(n) {
+  leaveDetail();
+  cur = cur === "prompts" ? "prompts" : "probe";
+  const r = DATA.probe[n - 1], byMaker = Object.fromEntries(r.items.map((i) => [i.maker, i]));
+  const ids = filtered(cur).map((x) => x.n);
+  setDetail(`<span class="n">${r.n}.</span> ${esc(r.text)}`, `${cap(r.cat)}, grid ${r.grid}, ${r.items.length} of ${DATA.makers.length} makers`, ids.includes(n) ? ids : DATA.probe.map((x) => x.n), n);
+  document.title = `${r.n}. ${r.text}, item gallery`;
+  $("pinfo").innerHTML = promptBlock(r);
+  genByFile = Object.fromEntries(r.items.filter((i) => i.gen).map((i) => [i.file, i.gen]));
+  const html = [MAKER_LABELS].map((makers) => {
+    return `<section class="group" style="--n:${makers.length}">` + makers.map((m) => {
+      const it = byMaker[m], base = m === BASE ? `<p class="tag"><span class="dot base"></span>Baseline, before training</p>` : "";
+      if (!it) return `<div class="mk"><div class="view none">No item</div><h3>${esc(m)}</h3>${base}</div>`;
+      const tag = it.cmds ? `${it.cmds} commands, ${fmt(it.out)} output tokens` : "a mesh turned into blocks, no commands";
+      if (it.gen) return genCard(m, it, tag);
+      return `<div class="mk"><div class="view" data-file="${esc(it.file)}" data-title="${esc(m)}" data-sub="${tag}"><span class="wait">Loading…</span><button class="zoom" type="button" aria-label="Look larger at ${esc(m)}">⤢</button></div>`
+        + `<h3>${esc(m)}</h3>${base}<p class="tag">${tag}</p>${it.cmds ? '<details><summary>Commands</summary><div class="cmd"></div></details>' : ""}</div>`;
+    }).join("") + `</section>`;
+  }).join("");
+  $("dbody").innerHTML = `<div class="groups">${html}</div>`;
+  layoutGroups();
+  stageViews(false);
+}
+function promptBlock(r) {
+  const hint = r.hint ? `<div class="hint"><span class="hl">Hint, teacher only: training rows keep the plain request</span><pre>${esc(r.hint)}</pre></div>` : "";
+  const f = [["Category", cap(r.cat)], ["Grid", r.grid], ["Shape", r.shape || "none"], ["Airborne", r.air ? "yes" : "no"],
+    ["Modifiers", r.mods.length ? r.mods.join(", ") : "none"]];
+  if (r.terrains.length) f.push(["Terrains", words(r.terrains)]);
+  if (r.tgroup) f.push(["Group", cap(r.tgroup)]);
+  f.push(["Id", r.id]);
+  return `<details class="pblock"><summary>Prompt</summary><div class="pgrid"><div><p class="small">The exact request the makers saw. The system text (format guide and 3 rotating examples) comes before it and is not shown.</p>`
+    + `<div class="ask"><pre>${esc(r.ask)}</pre>${hint}<pre>${esc(DATA.parts)}</pre></div></div>`
+    + `<dl class="pf">${f.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div></details>`;
+}
+let genByFile = {};
+function genCard(m, it, tag) {
+  const g = it.gen, line = `${fmt(g.blocks)} blocks, ${g.seconds} s to generate, ${esc(g.licence)} licence`;
+  const orig = g.glb ? `<button class="orig" type="button" aria-pressed="false" data-orig="${esc(it.file)}">Original mesh</button>` : "";
+  return `<div class="mk"><div class="view" data-file="${esc(it.file)}" data-title="${esc(m)}" data-sub="${tag}"><span class="wait">Loading…</span><button class="zoom" type="button" aria-label="Look larger at ${esc(m)}">⤢</button></div>`
+    + `<h3>${esc(m)}</h3><p class="tag">${tag}</p><p class="tag">${line}</p>${orig}<details><summary>Generator facts</summary><div class="gen">${genFacts(g, {})}</div></details></div>`;
+}
+function colourList(g, pal) {
+  return `<span class="cols">${Object.entries(g.colours).map(([k, v]) => `<span><span class="sw" style="background:${pal[k] || "transparent"}"></span>${esc(k.replaceAll("_", " "))} ${fmt(v)}</span>`).join("")}</span>`;
+}
+function genFacts(g, pal) {
+  const sent = `"${esc(g.sent)}"${DATA.probe.find((r) => r.text === g.sent && r.hint) ? ", the prompt text only: the hint was not sent" : ", the prompt text as is"}`;
+  const f = [["Model", esc(g.model)], ["Version", esc(g.version)], ["Licence", esc(g.licence)], ["Generation", `${g.seconds} s`],
+    ["Blocks", fmt(g.blocks)], ["Extent", g.extent ? `${g.extent.join(" x ")} cells (x, y, z)` : "not given"],
+    ["Footprint", g.footprint != null ? `${g.footprint.toFixed(2)}, share of the grid's columns with a block` : "not given"],
+    ["Colours", colourList(g, pal)], ["Text sent", sent]];
+  if (g.turned) f.push(["Turned", "90 degrees so the length runs along x, front direction lost"]);
+  return `<dl class="gfacts">${f.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+}
+function layoutGroups() {
+  const box = $("dbody").querySelector(".groups");
+  if (!box) return;
+  const W = box.clientWidth, cw = W < 600 ? 140 : W < 1100 ? 200 : 250;
+  const c = Math.min(10, Math.max(2, Math.floor((W + 16) / (cw + 16))));
+  box.style.setProperty("--cols", c);
+  box.querySelectorAll(".group").forEach((g) => g.style.setProperty("--span", Math.min(c, +g.style.getPropertyValue("--n"))));
+}
+function csvCandCard(c, text, extra = "") {
+  const pair = c.pair ? ` <span class="pairtag">${c.pair === "better" ? "Better" : "Worse"} of the pair</span>` : "";
+  const head = `<h3>${esc(c.label)}</h3><p class="tag">${c.kept ? "Kept, " : ""}Opus ${c.score ?? "none"}${c.file ? `, ${c.cmds} commands` : ""}${pair ? "," + pair : ""}</p>`;
+  const notes = (c.looks_like ? `<p class="tag">Looks like ${esc(c.looks_like)}</p>` : "") + (c.problems.length ? `<ul class="probs">${c.problems.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
+  if (!c.file) return `<div class="mk"><div class="view none">${c.invalid ? "Invalid reply, nothing to draw" : "Nothing to draw"}</div>${head}${notes}</div>`;
+  const sub = `${c.kept ? "kept, " : ""}Opus ${c.score ?? "none"}, ${c.cmds} commands`;
+  return `<div class="mk${c.kept ? " kept" : ""}"><div class="view" data-file="${esc(c.file)}" data-title="${esc(text + ", " + c.label)}" data-sub="${esc(sub)}"><span class="wait">Loading…</span><button class="zoom" type="button" aria-label="Look larger at ${esc(c.label)}">⤢</button></div>`
+    + `${head}${extra}${notes}<details><summary>Commands</summary><div class="cmd"></div></details></div>`;
+}
+function showCsv(id) {
+  leaveDetail();
+  cur = "csv";
+  const r = DATA.csv.find((x) => x.id === id);
+  setDetail(esc(r.text), `Line ${r.id} of text_to_voxel_shapes.csv, grid ${r.grid}, ${r.n} candidates judged by Claude Opus`, filtered("csv").map((x) => x.id), id);
+  document.title = `${r.text.slice(0, 60)}, item gallery`;
+  $("dbody").innerHTML = `<p class="empty">Loading…</p>`;
+  need(`cg-${id}`).then((meta) => {
+    if (location.hash !== `#c-${id}`) return;
+    const o = r.old, oldNote = r.usable ? "Usable" : `Unusable: ${esc(r.why || "reason not known")}`;
+    const oldCard = o ? `<div class="mk"><div class="view" data-file="${esc(o.file)}" data-title="${esc(r.text + ", old CSV item")}" data-sub="old CSV item, ${o.cmds} commands"><span class="wait">Loading…</span><button class="zoom" type="button" aria-label="Look larger at the old item">⤢</button></div>`
+      + `<h3>Old CSV item</h3><p class="tag">${oldNote}</p><p class="tag">Claimed maker ${esc(o.claimed)}, ${o.cmds} commands</p><details><summary>Commands</summary><div class="cmd"></div></details></div>`
+      : `<div class="mk"><div class="view none">Old item unusable</div><h3>Old CSV item</h3><p class="tag">${oldNote}</p></div>`;
+    const kept = meta.cands.filter((c) => c.kept), others = meta.cands.filter((c) => !c.kept);
+    const pairNote = meta.pair ? `<p class="tag">Pair gap ${meta.pair.gap}${meta.pair.clear ? ", clear" : ", not clear"}</p>` : "";
+    const critic = meta.critic ? `<p class="tag">Revised in the fix pass, critic ${esc(({ "muse-spark-1.3": "Muse Spark 1.3", "gpt-6-luna": "GPT-6 Luna", "mistral-large-4-0": "Mistral Large 4" })[meta.critic.model] || meta.critic.model || "")}</p>` : "";
+    const group = (label, cards, n) => `<section class="group" style="--n:${n}"><p class="glabel">${label}</p>${cards}</section>`;
+    const miniCards = (meta.mini || []).flatMap((m) => m.rounds.map((rd) => {
+      const label = rd.round === 1 ? `Inkling Mini one-shot ${m.run}` : `Inkling Mini rebuilt after Sol review (from one-shot ${m.run})`, what = rd.round === 1 ? "first try, no fixes" : "rebuilt from GPT-6 Sol's fixes";
+      const tag = `<p class="tag">${what}</p><p class="tag">${rd.kept ? "Kept round, " : ""}Sol ${rd.score ?? "none"}${rd.file ? `, ${rd.cmds} commands` : ""}</p>`;
+      const notes = (rd.looks_like ? `<p class="tag">Looks like ${esc(rd.looks_like)}</p>` : "") + (rd.problems.length ? `<ul class="probs">${rd.problems.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
+      if (!rd.file) return `<div class="mk"><div class="view none">Nothing to draw</div><h3>${label}</h3>${tag}${notes}</div>`;
+      return `<div class="mk${rd.kept ? " kept" : ""}"><div class="view" data-file="${esc(rd.file)}" data-title="${esc(r.text + ", Inkling 2 Mini, " + label)}" data-sub="${esc(`${what}, Sol ${rd.score ?? "none"}`)}"><span class="wait">Loading…</span><button class="zoom" type="button" aria-label="Look larger at ${esc(label)}">⤢</button></div>`
+        + `<h3>${label}</h3>${tag}${notes}<details><summary>Commands</summary><div class="cmd"></div></details></div>`;
+    }));
+    $("dbody").innerHTML = `<div class="groups">` + group("Old CSV item (from your CSV)", oldCard, 1)
+      + group("CSV rebuild, kept (Opus pick)", kept.map((c) => csvCandCard(c, r.text, critic + pairNote)).join(""), Math.max(1, kept.length))
+      + group(`CSV rebuild, other tries (${others.length})`, others.map((c) => csvCandCard(c, r.text)).join(""), Math.max(1, others.length))
+      + (miniCards.length ? group("Inkling Mini: 2 one-shots, GPT-6 Sol review, rebuild", miniCards.join(""), miniCards.length) : "")
+      + (meta.trellis ? group("TRELLIS (comparison)", `<div class="mk"><div class="view" data-file="${esc(meta.trellis.file)}" data-title="${esc(r.text + ", TRELLIS")}" data-sub="a mesh turned into blocks, ${fmt(meta.trellis.blocks)} blocks"><span class="wait">Loading…</span><button class="zoom" type="button" aria-label="Look larger at TRELLIS's item">⤢</button></div>`
+        + `<h3>TRELLIS</h3><p class="tag">A text-to-3D mesh turned into blocks, no commands, ${fmt(meta.trellis.blocks)} blocks</p><p class="tag">Comparison only, not a training row</p></div>`, 1) : "") + `</div>`;
+    layoutGroups();
+    stageViews(false);
+  }).catch(() => { $("dbody").innerHTML = `<p class="empty">The candidate file for this prompt is missing. Rebuild the gallery.</p>`; });
+}
+
+// ---- 3D: one shared canvas over the page, a scissor box per view; three.js loads only when a detail opens
+let T = null, Orbit = null, renderer = null, cards = [];
+const colours = {};
+async function three() {
+  if (T) return;
+  T = await import("three");
+  ({ OrbitControls: Orbit } = await import("three/addons/controls/OrbitControls.js"));
+  renderer = new T.WebGLRenderer({ canvas: $("stage"), antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.setScissorTest(true);
+  renderer.shadowMap.enabled = true;
+  colours.slab = new T.Color();
+  readColours();
+}
+function readColours() {
+  if (!T) return;
+  colours.slab.set(getComputedStyle($("ref")).color);
+  for (const c of cards) c.slab?.material.color.copy(colours.slab);
+}
+const cache = new Map(), waiting = new Map();
+window.M = (id, data) => { cache.set(id, data); (waiting.get(id) || []).forEach((fn) => fn(data)); waiting.delete(id); };
+function need(id) {
+  return new Promise((resolve, reject) => {
+    if (cache.has(id)) return resolve(cache.get(id));
+    if (!waiting.has(id)) {
+      waiting.set(id, []);
+      const s = document.createElement("script");
+      s.src = `data/${id}.js`;
+      s.onerror = () => { waiting.delete(id); reject(new Error(id)); };
+      document.head.appendChild(s);
+    }
+    waiting.get(id).push(resolve);
+  });
+}
+const KINDS = { "": { roughness: 0.75 }, metal: { roughness: 0.32, metalness: 0.7 }, glow: { roughness: 0.6, emissiveIntensity: 1.1 } };
+function material(kind, extra) {
+  const mat = new T.MeshStandardMaterial({ ...KINDS[kind], ...extra });
+  if (kind === "glow") mat.emissive = new T.Color("#ffd98a");
+  return mat;
+}
+function buildModel(mesh) {
+  const group = new T.Group(), color = new T.Color(), byKind = {};
+  for (let t = 0; t < mesh.b.length; t++) {
+    const [, hex, kind] = mesh.palette[mesh.b[t]];
+    const bucket = (byKind[kind] ??= { pos: [], col: [] });
+    color.set(hex);
+    for (let k = 0; k < 3; k++) {
+      const i = mesh.t[3 * t + k] * 3;
+      bucket.pos.push(mesh.v[i], mesh.v[i + 1], mesh.v[i + 2]);
+      bucket.col.push(color.r, color.g, color.b);
+    }
+  }
+  for (const [kind, { pos, col }] of Object.entries(byKind)) {
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("color", new T.Float32BufferAttribute(col, 3));
+    geo.computeVertexNormals();
+    const m = new T.Mesh(geo, material(kind, { flatShading: true, vertexColors: true }));
+    m.castShadow = m.receiveShadow = true;
+    group.add(m);
+  }
+  return group;
+}
+function buildBlocks(blocks) {
+  const group = new T.Group(), cube = new T.BoxGeometry(1, 1, 1), m4 = new T.Matrix4(), color = new T.Color(), byKind = {};
+  const cells = blocks.cells || Uint8Array.from(atob(blocks.b64), (ch) => ch.charCodeAt(0));  // x, y, z, palette index per block
+  for (let i = 0; i < cells.length; i += 4) (byKind[blocks.palette[cells[i + 3]][2]] ??= []).push(i);
+  for (const [kind, starts] of Object.entries(byKind)) {
+    const inst = new T.InstancedMesh(cube, material(kind, {}), starts.length), c = cells;
+    starts.forEach((i, k) => {
+      inst.setMatrixAt(k, m4.makeTranslation(c[i] + 0.5, c[i + 1] + 0.5, c[i + 2] + 0.5));
+      inst.setColorAt(k, color.set(blocks.palette[c[i + 3]][1]));
+    });
+    inst.castShadow = inst.receiveShadow = true;
+    group.add(inst);
+  }
+  return group;
+}
+function showLook(card) {
+  if (!card.scene) return;
+  if (card.model) card.scene.remove(card.model);
+  card.model = card.orig && card.origModel ? card.origModel
+    : look === "blocks" && card.data.blocks ? (card.blockModel ??= buildBlocks(card.data.blocks)) : (card.polyModel ??= buildModel(card.data.mesh));
+  card.scene.add(card.model);
+}
+function controlsFor(card, el, zoom) {
+  const c = new Orbit(card.camera, el);
+  c.target.copy(card.centre);
+  Object.assign(c, { enableDamping: true, enablePan: false, enableZoom: zoom, minDistance: card.r * 1.6, maxDistance: card.r * 8, maxPolarAngle: Math.PI * 0.62 });
+  c.update();
+  return c;
+}
+function stageCard(card, data, zoom) {
+  const mesh = data.mesh, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < mesh.v.length; i += 3) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], mesh.v[i + a]); hi[a] = Math.max(hi[a], mesh.v[i + a]); }
+  const centre = new T.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
+  const r = Math.max(1, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2);
+  const scene = new T.Scene();
+  scene.add(new T.HemisphereLight("#f4f6ff", "#6a6670", 1.25));
+  const sun = new T.DirectionalLight("#fff3e2", 2.3);
+  sun.position.set(centre.x + r * 1.4, centre.y + r * 3, centre.z + r * 2);
+  sun.target.position.copy(centre);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -r * 1.5, right: r * 1.5, top: r * 1.5, bottom: -r * 1.5, far: r * 8 });
+  scene.add(sun, sun.target);
+  const slab = new T.Mesh(new T.CylinderGeometry(r * 0.92, r * 0.96, r * 0.08, 48), new T.MeshStandardMaterial({ color: colours.slab, roughness: 0.95 }));
+  slab.position.set(centre.x, lo[1] - r * 0.05, centre.z);
+  slab.receiveShadow = true;
+  scene.add(slab);
+  const camera = new T.PerspectiveCamera(30, 1, r * 0.05, r * 30);
+  camera.position.copy(centre).add(new T.Vector3(1, 0.62, 1).normalize().multiplyScalar(r * 4.1));
+  Object.assign(card, { scene, camera, slab, data, centre, r, lo, hi });
+  card.controls = controlsFor(card, card.view, zoom);
+  showLook(card);
+}
+async function stageViews(zoom) {
+  const els = [...$("dbody").querySelectorAll(".view[data-file]")];
+  const mine = els.map((el) => ({ view: el, file: el.dataset.file, title: el.dataset.title, sub: el.dataset.sub, gen: genByFile[el.dataset.file] }));
+  cards = mine;
+  try { await three(); } catch { els.forEach((el) => (el.querySelector(".wait").textContent = "3D did not load (needs internet for three.js)")); return; }
+  if (cards !== mine) return;
+  for (const card of mine) {
+    const box = card.view.closest(".mk, .detail")?.querySelector(".cmd");
+    need(card.file).then((data) => {
+      if (cards !== mine) return;
+      stageCard(card, data, zoom);
+      card.view.querySelector(".wait")?.remove();
+      if (box) box.innerHTML = (data.notes ? `<p class="notes">Parts: ${esc(data.notes)}</p>` : "") + `<pre>${esc(itemText(data.item))}</pre>`;
+      if (card.gen) {
+        card.pal = Object.fromEntries((data.blocks?.palette || []).map(([name, hex]) => [name, hex]));
+        const gbox = card.view.closest(".mk").querySelector(".gen");
+        if (gbox) gbox.innerHTML = genFacts(card.gen, card.pal);
+      }
+    }).catch(() => { card.view.querySelector(".wait").textContent = "Missing data file"; });
+  }
+  renderer.setAnimationLoop(frame);
+}
+function leaveDetail() {
+  closeModal();
+  for (const card of cards) {
+    if (!card.scene) continue;
+    card.controls.dispose();
+    for (const g of [card.scene, card.polyModel, card.blockModel, card.origModel]) g?.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+  }
+  cards = [];
+  if (renderer) { renderer.setAnimationLoop(null); renderer.setScissor(0, 0, innerWidth, innerHeight); renderer.setClearColor(0, 0); renderer.clear(); }
+}
+// ---- turn an item right in the list: rest the pointer on a picture (or touch it) for a moment, then drag
+let live = null, liveTimer = 0, liveDown = null;
+function stopLive() {
+  clearTimeout(liveTimer);
+  if (!live) return;
+  live.controls?.dispose();
+  for (const g of [live.scene, live.polyModel, live.blockModel]) g?.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+  live.view.classList.remove("live");
+  if (cards.includes(live)) cards = [];
+  live = null;
+  if (renderer && !cards.length && !modalCard) { renderer.setAnimationLoop(null); renderer.setScissor(0, 0, innerWidth, innerHeight); renderer.setClearColor(0, 0); renderer.clear(); }
+}
+async function startLive(el) {
+  if (live?.view === el) return;
+  stopLive();
+  try { await three(); } catch { return; }
+  let data;
+  try { data = await need(el.dataset.file); } catch { return; }
+  if (!el.matches(":hover") && liveDown?.el !== el) return;
+  const card = { view: el, file: el.dataset.file };
+  stageCard(card, data, false);
+  Object.assign(card.controls, { autoRotate: true, autoRotateSpeed: 2.2 });
+  card.controls.addEventListener("start", () => (card.controls.autoRotate = false));
+  live = card;
+  cards = [card];
+  el.classList.add("live");
+  renderer.setAnimationLoop(frame);
+}
+$("grid").addEventListener("pointerover", (e) => {
+  const el = e.target.closest(".thumb[data-file]");
+  if (!el || live?.view === el) return;
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(() => startLive(el), e.pointerType === "touch" ? 0 : 350);
+});
+$("grid").addEventListener("pointerout", (e) => {
+  const el = e.target.closest(".thumb[data-file]");
+  if (el && !el.contains(e.relatedTarget) && liveDown?.el !== el) { clearTimeout(liveTimer); if (live?.view === el) stopLive(); }
+});
+$("grid").addEventListener("pointerdown", (e) => { const el = e.target.closest(".thumb"); if (el) liveDown = { el, x: e.clientX, y: e.clientY, moved: false }; });
+window.addEventListener("pointermove", (e) => { if (liveDown && Math.hypot(e.clientX - liveDown.x, e.clientY - liveDown.y) > 5) liveDown.moved = true; });
+window.addEventListener("pointerup", () => setTimeout(() => { liveDown = null; if (live && !live.view.matches(":hover")) stopLive(); }, 0));
+$("grid").addEventListener("click", (e) => { if (liveDown?.moved && e.target.closest(".thumb")) e.preventDefault(); }, true);
+function setLook(which) {  // one look for the list pictures and the 3D views, remembered on this device
+  look = which;
+  try { localStorage.setItem("look", look); } catch {}
+  for (const w of ["poly", "blocks"]) for (const id of [`look-${w}`, `list-${w}`]) $(id).setAttribute("aria-pressed", String(w === look));
+  cards.forEach(showLook);
+  if (!$("listView").hidden) { renderList(); if (!$("exp").hidden) renderExp(); }
+}
+for (const which of ["poly", "blocks"]) {
+  $(`look-${which}`).addEventListener("click", () => setLook(which));
+  $(`list-${which}`).addEventListener("click", () => setLook(which));
+}
+for (const w of ["poly", "blocks"]) for (const id of [`look-${w}`, `list-${w}`]) $(id).setAttribute("aria-pressed", String(w === look));
+function draw(card, el, controls, h) {
+  const r = el.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > h || r.width < 2) return;
+  controls.update();
+  card.camera.aspect = r.width / r.height;
+  card.camera.updateProjectionMatrix();
+  const bottom = h - r.bottom;
+  renderer.setViewport(r.left, bottom, r.width, r.height);
+  renderer.setScissor(r.left, bottom, r.width, r.height);
+  renderer.render(card.scene, card.camera);
+}
+function frame() {
+  const canvas = $("stage"), w = canvas.clientWidth, h = canvas.clientHeight, pr = renderer.getPixelRatio();
+  if (canvas.width !== Math.floor(w * pr) || canvas.height !== Math.floor(h * pr)) renderer.setSize(w, h, false);
+  renderer.setScissor(0, 0, w, h);
+  renderer.setClearColor(0, 0);
+  renderer.clear();
+  if (modalCard) return draw(modalCard, $("mview"), modalControls, h);
+  for (const card of cards) if (card.scene) draw(card, card.view, card.controls, h);
+}
+
+// ---- TRELLIS's own mesh: glb/g-<id>.js calls G(id, base64 GLB), parsed with GLTFLoader, then placed like our blocks
+let GLTF = null;
+const glbCache = new Map(), glbWait = new Map();
+window.G = (id, b64) => { glbCache.set(id, b64); (glbWait.get(id) || []).forEach((fn) => fn(b64)); glbWait.delete(id); };
+function needGlb(id) {
+  return new Promise((resolve, reject) => {
+    if (glbCache.has(id)) return resolve(glbCache.get(id));
+    if (!glbWait.has(id)) {
+      glbWait.set(id, []);
+      const s = document.createElement("script");
+      s.src = `glb/${id}.js`;
+      s.onerror = () => { glbWait.delete(id); reject(new Error(id)); };
+      document.head.appendChild(s);
+    }
+    glbWait.get(id).push(resolve);
+  });
+}
+async function originalModel(card) {
+  if (card.origModel) return card.origModel;
+  const b64 = await needGlb(card.gen.glb);
+  const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  if (!GLTF) ({ GLTFLoader: GLTF } = await import("three/addons/loaders/GLTFLoader.js"));
+  const gltf = await new Promise((res, rej) => new GLTF().parse(bin.buffer, "", res, rej));
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const col = o.geometry.getAttribute("color");
+    if (col) {  // the GLB's colours are display (sRGB) values; three.js wants linear ones
+      const n = col.itemSize, out = new Float32Array(col.count * 3), c = new T.Color();
+      for (let i = 0; i < col.count; i++) { c.setRGB(col.getX(i), col.getY(i), col.getZ(i), T.SRGBColorSpace); out.set([c.r, c.g, c.b], i * 3); }
+      o.geometry.setAttribute("color", new T.BufferAttribute(out, 3));
+    }
+    if (!o.geometry.getAttribute("normal")) o.geometry.computeVertexNormals();
+    o.material = new T.MeshStandardMaterial({ vertexColors: !!col, roughness: 0.8, metalness: 0 });
+    o.castShadow = o.receiveShadow = true;
+  });
+  const turn = new T.Group(), holder = new T.Group();
+  turn.add(gltf.scene);
+  turn.rotation.y = (Math.PI / 2) * (card.gen.turned ? 2 : 1);  // glTF front +z -> our front +x, plus the long-item turn
+  holder.add(turn);
+  holder.updateMatrixWorld(true);
+  const box = new T.Box3().setFromObject(turn), size = box.getSize(new T.Vector3()), mid = box.getCenter(new T.Vector3());
+  const s = Math.max(card.hi[0] - card.lo[0], card.hi[1] - card.lo[1], card.hi[2] - card.lo[2]) / Math.max(size.x, size.y, size.z, 1e-6);
+  holder.scale.setScalar(s);
+  holder.position.set(card.centre.x - mid.x * s, card.lo[1] - box.min.y * s, card.centre.z - mid.z * s);
+  return (card.origModel = holder);
+}
+function syncOrig(card) {
+  document.querySelectorAll(`[data-orig="${CSS.escape(card.file)}"]`).forEach((b) => b.setAttribute("aria-pressed", String(!!card.orig)));
+  if (modalCard === card) $("morig").setAttribute("aria-pressed", String(!!card.orig));
+}
+async function toggleOrig(card, btn) {
+  if (!card?.scene || !card.gen?.glb) return;
+  card.orig = !card.orig;
+  if (card.orig && !card.origModel) {
+    const label = btn.textContent;
+    btn.textContent = "Loading…";
+    try { await originalModel(card); } catch (err) { card.orig = false; btn.textContent = "Mesh did not load"; console.warn(err); return; }
+    btn.textContent = label;
+  }
+  showLook(card);
+  syncOrig(card);
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-orig]");
+  if (b) toggleOrig(cards.find((c) => c.file === b.dataset.orig), b);
+});
+$("morig").addEventListener("click", () => toggleOrig(modalCard, $("morig")));
+
+// ---- the Experiments tab
+const EXP = DATA.exp || {};
+const mean = (xs) => { const v = xs.filter((x) => typeof x === "number"); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(2) : "none"; };
+let abMaker = "all";
+function tile(ref, title, extra = "") {
+  const caption = `<p class="xc"><b>${esc(ref.label)}</b>${ref.file ? `, grid ${ref.grid}, ${ref.cmds} commands` : ""}${extra}</p>`;
+  if (!ref.file) return `<div><div class="xi none">No item</div>${caption}</div>`;
+  const sub = `${ref.label}, grid ${ref.grid}, ${ref.cmds} commands`;
+  return `<div><button class="xi" type="button" data-x="${esc(ref.file)}" data-title="${esc(title)}" data-sub="${esc(sub)}" aria-label="${esc(title + ", " + sub)} in 3D"><img src="${pic(ref.thumb)}" alt="" loading="lazy" width="240" height="240"></button>${caption}</div>`;
+}
+function picTile(src, full, title, label) {
+  return `<div><button class="xi pic" type="button" data-img="${esc(full)}" data-title="${esc(title)}" aria-label="${esc(title)}, larger"><img src="${esc(src)}" alt="" loading="lazy"></button><p class="xc"><b>${esc(label)}</b></p></div>`;
+}
+function refineHtml() {
+  const rows = EXP.refine || [];
+  if (!rows.length) return "";
+  const makers = [...new Set(rows.map((r) => r.maker))].join(" and ");
+  return `<section class="xsec" id="x-refine"><h2>Refine pilot</h2><p>A maker's first item on grid 16 is scaled to grid 32 by code, then the same maker refines it at grid 32. ${makers}, ${rows.length} items.</p><div class="xrows">`
+    + rows.map((r) => `<div class="xrow"><b>${esc(r.text)}</b><p class="xm">${esc(r.maker)}</p><div class="x3">${r.items.map((i) => tile(i, `${r.text}, ${r.maker}`)).join("")}</div></div>`).join("")
+    + `</div></section>`;
+}
+function abHtml() {
+  const ab = EXP.ab || { pairs: [] };
+  if (!ab.pairs.length) return "";
+  const makers = [...new Set(ab.pairs.map((p) => p.maker))];
+  const table = `<div class="scroll"><table class="stable"><thead><tr><th>Maker</th><th>Pairs</th><th>Picture wins</th><th>Text wins</th><th>Ties</th><th>Mean text</th><th>Mean picture</th></tr></thead><tbody>`
+    + ab.summary.map((s) => `<tr><td>${esc(s.maker)}</td><td>${s.pairs}</td><td>${s.picture}</td><td>${s.text}</td><td>${s.tie}</td><td>${s.text_mean ?? "none"}</td><td>${s.picture_mean ?? "none"}</td></tr>`).join("") + `</tbody></table></div>`;
+  const shown = ab.pairs.filter((p) => abMaker === "all" || p.maker === abMaker);
+  const rows = shown.map((p) => {
+    const sc = p.scores || {}, won = (side) => (p.winner === side ? `, <span class="win">Opus pick</span>` : "");
+    return `<div class="xrow"><b>${esc(p.text)}</b><p class="xm">${esc(p.maker)}, Opus scores: text ${sc.text ?? "none"}, picture ${sc.picture ?? "none"}${p.winner === "tie" ? ", a tie" : ""}</p><div class="x3">`
+      + picTile(p.pic, p.full, `Reference picture for ${p.text}`, "Reference picture")
+      + tile(p.items[0], `${p.text}, ${p.maker}, text only`, won("text")) + tile(p.items[1], `${p.text}, ${p.maker}, with the picture`, won("picture"))
+      + `</div><p class="reason" title="${esc(p.reason)}">${p.a ? `<b>A</b> was ${p.a === "text" ? "text only" : "with the picture"}, <b>B</b> ${p.a === "text" ? "with the picture" : "text only"}. ` : ""}${esc(p.reason)}</p></div>`;
+  }).join("");
+  return `<section class="xsec" id="x-ab"><h2>Picture A/B</h2><p>Each maker made the same prompt twice: from text only, and also shown the reference picture. Claude Opus compared each pair blind and scored both from 1 to 5.</p>${table}`
+    + `<label class="sel" style="margin-bottom:12px">Maker <select id="abMaker"><option value="all">All makers (${ab.pairs.length} pairs)</option>${makers.map((m) => `<option value="${esc(m)}" ${m === abMaker ? "selected" : ""}>${esc(m)}</option>`).join("")}</select></label>`
+    + `<div class="xrows">${rows}</div></section>`;
+}
+function methodsHtml() {
+  const runs = EXP.methods || [];
+  if (!runs.length) return "";
+  return `<section class="xsec" id="x-methods"><h2>Methods tests</h2><p>Three ways to get one item: one try, the best of 4 tries, and see-and-fix (the maker sees its item and the notes on it, then fixes it). Scores run from 1 to 5. Each run had its own judge, so the two runs' numbers are not comparable.</p>`
+    + runs.map((run) => {
+      const kept = (p) => (p.rounds[(p.best_round || 1) - 1] || {}).score;
+      const role = run.saf_comparison ? "judge" : "critic";
+      const head = `<h3>${esc(run.maker)}, ${role}: ${esc(run.critic)}</h3><p class="xsub">All scores in this run are from ${esc(run.critic)}${run.saf_comparison ? " looking at the renders" : ", a lenient vision critic"}. Mean score: one try ${mean(run.prompts.map((p) => p.one_score))}, best of 4 ${mean(run.prompts.map((p) => p.best_score))}, see and fix ${mean(run.prompts.map(kept))}.`
+        + (run.saf_comparison ? ` See and fix here is comparison only: Claude Opus also gave the feedback, so these items are never training data.` : "") + `</p>`;
+      const rows = run.prompts.map((p) => {
+        const cands = Object.entries(p.cands).map(([k, v]) => `${k}: ${v}`).join(", ");
+        const rounds = p.rounds.map((r) => r.score ?? "none").join(", ");
+        const last = p.rounds[(p.best_round || 1) - 1];
+        return `<div class="xrow"><b>${esc(p.text)}</b><p class="xm">The 4 tries scored ${esc(cands)}</p><div class="x3">`
+          + tile(p.items[0], `${p.text}, ${run.maker}, one try`, `, score ${p.one_score ?? "none"}`)
+          + tile(p.items[1], `${p.text}, ${run.maker}, best of 4`, `, try ${p.best}, score ${p.best_score ?? "none"}`)
+          + tile(p.items[2], `${p.text}, ${run.maker}, see and fix`, `, rounds ${rounds}, kept ${p.best_round ?? "none"}`)
+          + `</div><details><summary>${role === "judge" ? "Judge notes" : "Critic notes"}</summary><p>Best of 4${p.verdict.looks_like ? `, looks like ${esc(p.verdict.looks_like)}` : ""}: ${esc((p.verdict.problems || []).join("; ") || "none")}</p>`
+          + `<p>See and fix, kept round: ${esc((last?.problems || []).join("; ") || "none")}</p></details></div>`;
+      }).join("");
+      return head + `<div class="xrows">${rows}</div>`;
+    }).join("") + `</section>`;
+}
+function pilotHtml() {
+  const pl = EXP.pilot || { images: [], anchors: [] };
+  if (!pl.images.length) return "";
+  return `<section class="xsec" id="x-pilot"><h2>Image pilot</h2><p>Ten reference pictures for the first probe prompts, made in one style, plus the two style anchors every picture followed.</p><div class="pgrid2">`
+    + pl.images.map((p, k) => picTile(p.pic, p.full, p.text, `${k + 1}. ${p.text}, grid ${p.grid}`)).join("")
+    + pl.anchors.map((a) => picTile(a.pic, a.full, a.text, a.text)).join("") + `</div></section>`;
+}
+function renderExp() {
+  const parts = [["x-refine", "Refine pilot", refineHtml()], ["x-ab", "Picture A/B", abHtml()], ["x-methods", "Methods tests", methodsHtml()], ["x-pilot", "Image pilot", pilotHtml()]].filter(([, , h]) => h);
+  $("exp").innerHTML = parts.length ? `<nav class="jump" aria-label="Sections">${parts.map(([id, label]) => `<button class="chip" type="button" data-jump="${id}">${label}</button>`).join("")}</nav>` + parts.map(([, , h]) => h).join("") : `<p class="empty">No experiment data in this build.</p>`;
+}
+$("exp").addEventListener("change", (e) => { if (e.target.id === "abMaker") { abMaker = e.target.value; const y = window.scrollY; renderExp(); window.scrollTo(0, y); } });
+$("exp").addEventListener("click", (e) => {
+  const j = e.target.closest("[data-jump]"), x = e.target.closest("[data-x]"), im = e.target.closest("[data-img]");
+  if (j) $(j.dataset.jump)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (x) openSolo(x.dataset.x, x.dataset.title, x.dataset.sub);
+  if (im) openImage(im.dataset.img, im.dataset.title);
+});
+async function openSolo(file, title, sub) {
+  try { await three(); } catch { return; }
+  let data;
+  try { data = await need(file); } catch { return; }
+  closeModal();
+  const card = { view: $("mview"), file, title, sub, solo: true };
+  stageCard(card, data, true);
+  modalCard = card;
+  modalControls = card.controls;
+  $("mtitle").textContent = title;
+  $("msub").textContent = sub;
+  $("morig").hidden = $("mfacts").hidden = true;
+  $("mview").hidden = false;
+  $("mimg").hidden = true;
+  $("modal").hidden = false;
+  document.body.classList.add("zoomed");
+  renderer.setAnimationLoop(frame);
+  $("mclose").focus();
+}
+let imageOpen = false;
+function openImage(src, title) {
+  closeModal();
+  imageOpen = true;
+  $("mimg").src = src;
+  $("mimg").alt = title;
+  $("mtitle").textContent = title;
+  $("msub").textContent = "";
+  $("morig").hidden = $("mfacts").hidden = $("mview").hidden = true;
+  $("mimg").hidden = false;
+  $("modal").hidden = false;
+  $("mclose").focus();
+}
+
+// ---- one item larger
+let modalCard = null, modalControls = null;
+function openModal(card) {
+  if (!card?.scene) return;
+  modalCard = card;
+  $("mtitle").textContent = card.title;
+  $("msub").textContent = card.sub;
+  const g = card.gen;
+  $("morig").hidden = !g?.glb;
+  $("mfacts").hidden = !g;
+  if (g) {
+    $("mfacts").innerHTML = `${esc(g.model)}, ${esc(g.licence)} licence, ${g.seconds} s, ${fmt(g.blocks)} blocks`
+      + (g.extent ? `, extent ${g.extent.join(" x ")}` : "") + (g.footprint != null ? `, footprint ${g.footprint.toFixed(2)}` : "")
+      + `, sent "${esc(g.sent)}". ` + colourList(g, card.pal || {});
+    syncOrig(card);
+  }
+  $("modal").hidden = false;
+  document.body.classList.add("zoomed");
+  modalControls = controlsFor(card, $("mview"), true);
+  $("mclose").focus();
+}
+function closeModal() {
+  if (imageOpen) {
+    imageOpen = false;
+    $("modal").hidden = true;
+    $("mimg").hidden = true;
+    $("mview").hidden = false;
+    $("mimg").removeAttribute("src");
+    return;
+  }
+  if (!modalCard) return;
+  modalControls.dispose();
+  modalControls = null;
+  if (modalCard.solo) {
+    for (const g of [modalCard.scene, modalCard.polyModel, modalCard.blockModel]) g?.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+    if (!cards.length) { renderer.setAnimationLoop(null); renderer.setScissor(0, 0, innerWidth, innerHeight); renderer.setClearColor(0, 0); renderer.clear(); }
+  } else modalCard.controls.update();
+  modalCard = null;
+  $("modal").hidden = true;
+  document.body.classList.remove("zoomed");
+}
+$("dbody").addEventListener("click", (e) => {
+  const z = e.target.closest(".zoom");
+  if (z) openModal(cards.find((c) => c.view === z.parentElement));
+});
+$("dbody").addEventListener("dblclick", (e) => {
+  const v = e.target.closest(".view");
+  if (v && v.closest(".groups")) openModal(cards.find((c) => c.view === v));
+});
+$("mclose").addEventListener("click", closeModal);
+$("modal").addEventListener("click", (e) => { if (e.target === $("modal")) closeModal(); });
+
+// ---- keys: arrows page the list or step through items, Esc closes the large view or goes back
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches("input, textarea, select")) return;
+  if (e.key === "Escape") {
+    if (modalCard || imageOpen) return closeModal();
+    if (view === "detail" && !document.querySelector("#help:popover-open")) location.hash = listHash(cur);
+    return;
+  }
+  if (modalCard || imageOpen || cur === "experiments" || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+  const d = e.key === "ArrowRight" ? 1 : -1;
+  if (view === "detail") return step(d);
+  const pages = Math.max(1, Math.ceil(filtered(cur).length / per)), p = tabs[cur].page + d;
+  if (p >= 1 && p <= pages) { setList({ page: p }); window.scrollTo(0, 0); }
+});
+window.addEventListener("hashchange", route);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColours);
+new MutationObserver(readColours).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+$("n-probe").textContent = fmt(DATA.probe.length);
+$("n-csv").textContent = fmt(DATA.csv.length);
+$("n-prompts").textContent = fmt(DATA.probe.length);
+$("n-ext").textContent = fmt((DATA.ext || []).length + (DATA.extPrompts || []).length);
+route();
+}
+</script>
+</body>
+</html>
