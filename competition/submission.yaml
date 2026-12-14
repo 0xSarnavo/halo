@@ -133,7 +133,7 @@ finetune:
   #   # models that generated the data, each as "<service>: <model>"
   eval_command: "python -m worlds.eval.launch_item_eval --model Sarnavo/inkling-blocks-lora --seed 1 --out /tmp/items/ours"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: "worlds/gen/item_prompts.py (held_out split, made from the seed)"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
+  post: "https://x.com/0xSarnavo/status/2132570898595295382"  # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
 # ------------------------------------------------------------------------------------------------------------
